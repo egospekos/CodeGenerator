@@ -88,86 +88,89 @@ namespace CMA_CodeGenerator.Builder
 
         private System.Type GetPropertyType(string type)
         {
-            if(type.Equals("nvarchar") || type.Equals("varchar"))
-                return typeof(System.String);
+            if( type.Equals("nvarchar") 
+                || type.Equals("varchar")
+                || type.Equals("char")
+                || type.Equals("nchar")
+                || type.Equals("ntext")
+                || type.Equals("text")
+               )
+                return typeof(string);
+
             else if (type.Equals("int"))
-                return typeof(System.Int32);
-            else if (type.Equals("datetime"))
-                return typeof(System.DateTime);
+                return typeof(int);
 
             else if (type.Equals("bigint"))
-                return typeof(System.DateTime);
+                return typeof(long);
 
-            else if (type.Equals("smallint"))
-                return typeof(System.DateTime);
+			else if (type.Equals("smallint"))
+				return typeof(short);
 
-            else if (type.Equals("tinyint"))
-                return typeof(System.DateTime);
+			else if (
+                type.Equals("binary")
+                || type.Equals("varbinary")
+                || type.Equals("image")
+                || type.Equals("timestamp")
+                )
+				return typeof(byte[]);
 
-            else if (type.Equals("bit"))
-                return typeof(System.DateTime);
+			else if (
+                type.Equals("bit")
+                || type.Equals("tinyint")
+                )
+				return typeof(byte);
 
-            else if (type.Equals("decimal"))
-                return typeof(System.DateTime);
+			else if (
+                type.Equals("date")
+                || type.Equals("datetime")
+                || type.Equals("datetime2")
+                || type.Equals("smalldatetime")
+				)
+				return typeof(DateTime);
 
-            else if (type.Equals("numeric"))
-                return typeof(System.DateTime);
+			else if (type.Equals("datetimeoffset"))
+				return typeof(DateTimeOffset);
 
-            else if (type.Equals("money"))
-                return typeof(System.DateTime);
+			else if (type.Equals("time"))
+				return typeof(TimeSpan);
 
-            else if (type.Equals("smallmoney"))
-                return typeof(System.DateTime);
+			else if (
+                type.Equals("decimal")
+                || type.Equals("money")
+                || type.Equals("smallmoney")
+                || type.Equals("numeric")
+                )
+				return typeof(decimal);
 
-            else if (type.Equals("float"))
-                return typeof(System.DateTime);
+			else if (
+                type.Equals("float")
+                || type.Equals("real")
+                )
+				return typeof(float);
 
-            else if (type.Equals("real"))
-                return typeof(System.DateTime);
+			else if (type.Equals("sql_variant"))
+				return typeof(object);
 
-            else if (type.Equals("binary"))
-                return typeof(System.DateTime);
+			else if (type.Equals("uniqueidentifier"))
+				return typeof(Guid);
 
-            else if (type.Equals("smalldatetime"))
-                return typeof(System.DateTime);
 
-            else if (type.Equals("char"))
-                return typeof(System.DateTime);
+			// ********************************
+			// önceki generatorda verilmemiş
+			else if (type.Equals("geography"))
+				return typeof(string);
 
-            else if (type.Equals("text"))
-                return typeof(System.DateTime);
+			else if (type.Equals("geometry"))
+				return typeof(string);
 
-            else if (type.Equals("nchar"))
-                return typeof(System.DateTime);
+			else if (type.Equals("hierarchyid"))
+				return typeof(string);
 
-            else if (type.Equals("ntext"))
-                return typeof(System.DateTime);
+			else if (type.Equals("xml"))
+				return typeof(string); // önceki generatorda "Xml" tipi basıyor
 
-            else if (type.Equals("varbinary"))
-                return typeof(System.DateTime);
+			return null; 
 
-            else if (type.Equals("varbinary"))
-                return typeof(System.DateTime);
-
-            else if (type.Equals("image"))
-                return typeof(System.DateTime);
-
-            else if (type.Equals("cursor"))
-                return typeof(System.DateTime);
-
-            else if (type.Equals("sql_variant"))
-                return typeof(System.DateTime);
-
-            else if (type.Equals("table"))
-                return typeof(System.DateTime);
-
-            else if (type.Equals("timestamp"))
-                return typeof(System.DateTime);
-
-            else if (type.Equals("uniqueidentifier"))
-                return typeof(System.DateTime);
-            //System.DateTime
-            return null;
-        }
+		}
     }
 }
