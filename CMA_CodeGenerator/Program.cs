@@ -44,13 +44,13 @@ public class Program
         }
         Console.WriteLine("başarılı");
         BuilderBase bb = new BuilderBase();
-        bb.AddEntity(Tables.ElementAt(0));
-        bb.AddIRepository(Tables.ElementAt(0));
-        bb.AddRepository(Tables.ElementAt(0));
-        bb.AddService(Tables.ElementAt(0));
-        bb.AddIService(Tables.ElementAt(0));
-        bb.AddController(Tables.ElementAt(0));
-        bb.AddView(Tables.ElementAt(0));
+        bb.AddEntity(Tables.ElementAt(3));
+        bb.AddIRepository(Tables.ElementAt(3));
+        bb.AddRepository(Tables.ElementAt(3));
+        bb.AddService(Tables.ElementAt(3));
+        bb.AddIService(Tables.ElementAt(3));
+        bb.AddController(Tables.ElementAt(3));
+        bb.AddView(Tables.ElementAt(3));
         bb.Build();
         //GenerateTableFiles(Tables.ElementAt(0));
         //GenerateTableFiles(Tables.ElementAt(1));

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Build.Framework;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -7,6 +8,7 @@ using System.Threading.Tasks;
 
 namespace CMA_CodeGenerator.Builder.ViewBuilders
 {
+	// DON'T FORMAT THE PAGE
 	public class JSBuilder
 	{
 		string content;
@@ -52,84 +54,124 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 		public string GenInitNumberDatesFunc()
 		{
 			string response = $@"$function InitNumberDates_{table.Name}() {{
-
-		//format numbers
-		autoNumeric($(""#add{table.Name}ModalDiv"").find(""#Page""), null, null, '0', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberGroupSeparator', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberDecimalSeparator');
+			
+		//format numbers{GetFormatNumerics()}
+		//format dates{GetFormatDates()}
+		
 
 	}}";
 			return response;
 		}
 
+		public string GetFormatNumerics()
+		{
+			string response = "";
+			foreach (var col in table.Columns)
+				if (TypeConvertHelper.IsAutoNumericField(col.Type))
+					response += $@"{getNumberDatesIndentation()}autoNumeric($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""), null, null, '0', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberGroupSeparator', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberDecimalSeparator');";
+				
+			return response;
+		}
+
+		public string getNumberDatesIndentation()
+		{
+			return $"{Environment.NewLine}\t\t";
+		}
+
+		public string GetFormatDates()
+		{
+			string response = "";
+			foreach (var col in table.Columns)
+				if (TypeConvertHelper.IsDateField(col.Type))
+					response += $@"{getNumberDatesIndentation()}DateTimeIt($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""), null, null, null, true, '@System.Threading.Thread.CurrentThread.CurrentCulture.Name');";
+
+			return response;
+		}
+
+		
+
 		public string GenBindClickFunc()
 		{
 			string response = $@"function BindClick_{table.Name}() {{
 
-		$(""#addBooksModalDiv"").find("".btn-success"").on(""click"", function () {{
+		$(""#add{table.Name}ModalDiv"").find("".btn-success"").on(""click"", function () {{
 
 			var newObj = {{}};
-
-			newObj.Name = $(""#addBooksModalDiv"").find(""#Name"").val();
-			//nullable
-			if (newObj.Name.length == 0)
-				delete newObj.Name;
-
-			newObj.Page = GetNumericVal($(""#addBooksModalDiv"").find(""#Page""));
-			//nullable
-			if (newObj.Page.length == 0)
-				delete newObj.Page;
-
-
+			{GetObjBindFields()}
 
 			var data;
 			var url;
-			if ($(""#addBooksModalDiv"").attr(""openType"") == ""1"") //update
+			if ($(""#add{table.Name}ModalDiv"").attr(""openType"") == ""1"") //update
 			{{
-				url = '@Url.Action(""Update"", ""Book"")';
+				url = '@Url.Action(""Update"", ""{table.Name}"")';
 				data = {{ obj: newObj }};
 			}}
 			else //add
 			{{
-				url = '@Url.Action(""Add"", ""Book"")';
+				url = '@Url.Action(""Add"", ""{table.Name}"")';
 				data = {{ newObj: newObj }};
 			}}
 
-			$(""#addBooksModalDiv"").find("".loader"").show();
-			$(""#addBooksModalDiv"").find("".modal-footer"").find(""button"").hide();
+			$(""#add{table.Name}ModalDiv"").find("".loader"").show();
+			$(""#add{table.Name}ModalDiv"").find("".modal-footer"").find(""button"").hide();
 
 			Send(url, ""POST"", data, function (msg) {{
-				$(""#addBooksModalDiv"").find("".loader"").hide();
-				$(""#addBooksModalDiv"").find("".modal-footer"").find(""button"").show();
+				$(""#add{table.Name}ModalDiv"").find("".loader"").hide();
+				$(""#add{table.Name}ModalDiv"").find("".modal-footer"").find(""button"").show();
 
-				$(""#addBooksModalDiv"").modal('hide');
+				$(""#add{table.Name}ModalDiv"").modal('hide');
 				//showSuccess('SuccessMessage');
 				console.log('SuccessMessage');
 				refreshTable_Books();
 			}}, function () {{
-				$(""#addBooksModalDiv"").find("".loader"").hide();
-				$(""#addBooksModalDiv"").find("".modal-footer"").find(""button"").show();
+				$(""#add{table.Name}ModalDiv"").find("".loader"").hide();
+				$(""#add{table.Name}ModalDiv"").find("".modal-footer"").find(""button"").show();
 			}});
 		}});
 	}}";
 			return response;
 		}
 
+		public string GetObjBindFields()
+		{
+			string response = "";
+			foreach (var col in table.Columns)
+			{
+				if (TypeConvertHelper.IsAutoNumericField(col.Type))
+				{
+					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = GetNumericVal($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""));
+			//nullable
+			if (newObj.{col.Name}.length == 0)
+				delete newObj.{col.Name};{Environment.NewLine}";
+				}
+				else if (TypeConvertHelper.IsDateField(col.Type))
+				{
+					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = $(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").find(""input:text"").val();
+			//nullable
+			if (newObj.{col.Name}.length == 0)
+				delete newObj.{col.Name};{Environment.NewLine}";
+				}
+				else
+				{
+					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = $(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").val();
+			//nullable
+			if (newObj.{col.Name}.length == 0)
+				delete newObj.{col.Name};{Environment.NewLine}";
+				}
+			}
+			return response;
+		}
+
+		public string GetBindFieldIndentation()
+		{
+			return $"{Environment.NewLine}\t\t\t";
+		}
+
 		public string GenInitializeTableFunc()
 		{
 			string response = $@"function InitializeTableBooks() {{
-		//$.ajax({{
-		//	url: ""/Book/GetAll"",
-		//	data: {{}},
-		//	success: function (result) {{
-		//		console.log(result);
-		//	}}
-		//}});
-		
-		//Send('@Url.Action(""GetAll"", ""Book"")', ""GET"", data, function (msg) {{
-		//	console.log(msg);
-		//}}, function () {{
-		//}});
 
-		var table = $(""#BooksTable"").DataTable({{
+		var table = $(""#{table.Name}Table"").DataTable({{
 			""language"": {{
 				""url"": '@Url.Content(""~/components/datatable/language/""+System.Threading.Thread.CurrentThread.CurrentUICulture.TwoLetterISOLanguageName+"".json"")'
 			}},
@@ -155,41 +197,69 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			""serverSide"": false,
 			""sorting"": [],
 			""ajax"": function (data, callback, settings) {{
-				//$.ajax({{
-				//	url: ""/Book/GetAll"",
-				//	data: {{}},
-				//	success: function (result) {{
-				//		console.log(result);
-				//		callback(result);
-				//	}}
-				//}});
-				Send('@Url.Action(""GetAll"", ""Book"")', ""GET"", data, function (msg) {{
-					callback(msg);
-				}}, function () {{
-					callback({{ data: [] }});
-				}});
+				{GetDatatableAjax()}
 			}},
 			""createdRow"": function (row, data, index) {{
 				$(row).on(""click"", function () {{
 				}});
 
 				$(row).on(""dblclick"", function () {{
-					update_Books();
+					update_{table.Name}();
 				}});
 			}},
 			""fnFooterCallback"": function (row, data, index) {{
 			}},
 			""fnInitComplete"": function (oSettings, json) {{
 			}},
-			""columns"": [
-				{{ ""data"": ""name"", ""sType"": ""string"", orderable: true }},
-				{{ ""data"": ""page"", ""sType"": ""num"", orderable: true }}
+			""columns"": [{GetDatatableColumns()}
 			],
 			""iDisplayLength"": 10
 		}});
 
 	}}";
 			return response;
+		}
+
+		public string GetDatatableAjax()
+		{
+			string response = $@"Send('@Url.Action(""GetAll"", ""{table.Name}"")', ""GET"", data, function (msg) {{
+					callback(msg);
+				}}, function () {{
+					callback({{ data: [] }});
+				}});";
+			return response;
+		}
+
+		public string GetDatatableColumns()
+		{
+			string response = $@"";
+			foreach (var col in table.Columns)
+			{
+				if (TypeConvertHelper.IsDateField(col.Type))
+				{
+					response += $@"{GetDatatableColIndentation()}{{ ""data"": ""{col.Name}"", ""sType"": ""date"", orderable:true,
+					""render"": function (data, type, full, meta) {{
+						if (data != null && (type == 'display' || type == 'filter'))
+							return moment(data).format(GetMomentDateTimeFormat());
+						return data;
+					}}
+				}},";
+				}
+				else if(TypeConvertHelper.IsAutoNumericField(col.Type))
+				{
+					response += $@"{GetDatatableColIndentation()}{{ ""data"": ""{col.Name}"", ""sType"": ""num"", orderable:true }},";
+				}
+				else
+				{
+					response += $@"{GetDatatableColIndentation()}{{ ""data"": ""{col.Name}"", ""sType"": ""string"", orderable:true }},";
+				}
+			}
+			return response;
+		}
+
+		public string GetDatatableColIndentation()
+		{
+			return $"{Environment.NewLine}\t\t\t\t";
 		}
 
 		public string GenRefreshTableFunc()

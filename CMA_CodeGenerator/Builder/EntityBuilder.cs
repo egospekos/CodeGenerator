@@ -41,7 +41,7 @@ namespace CMA_CodeGenerator.Builder
                 CodeMemberField property = new CodeMemberField();
                 property.Name = column.Name + " { get; set; }";
                 property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
-                property.Type = new CodeTypeReference(GetPropertyType(column.Type));
+                property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type));
 
                 // getter setter boş oluşturmak için field açılıp name içine string veriliyor.
 
@@ -85,92 +85,5 @@ namespace CMA_CodeGenerator.Builder
         {
             throw new NotImplementedException();
         }
-
-        private System.Type GetPropertyType(string type)
-        {
-            if( type.Equals("nvarchar") 
-                || type.Equals("varchar")
-                || type.Equals("char")
-                || type.Equals("nchar")
-                || type.Equals("ntext")
-                || type.Equals("text")
-               )
-                return typeof(string);
-
-            else if (type.Equals("int"))
-                return typeof(int);
-
-            else if (type.Equals("bigint"))
-                return typeof(long);
-
-			else if (type.Equals("smallint"))
-				return typeof(short);
-
-			else if (
-                type.Equals("binary")
-                || type.Equals("varbinary")
-                || type.Equals("image")
-                || type.Equals("timestamp")
-                )
-				return typeof(byte[]);
-
-			else if (
-                type.Equals("bit")
-                || type.Equals("tinyint")
-                )
-				return typeof(byte);
-
-			else if (
-                type.Equals("date")
-                || type.Equals("datetime")
-                || type.Equals("datetime2")
-                || type.Equals("smalldatetime")
-				)
-				return typeof(DateTime);
-
-			else if (type.Equals("datetimeoffset"))
-				return typeof(DateTimeOffset);
-
-			else if (type.Equals("time"))
-				return typeof(TimeSpan);
-
-			else if (
-                type.Equals("decimal")
-                || type.Equals("money")
-                || type.Equals("smallmoney")
-                || type.Equals("numeric")
-                )
-				return typeof(decimal);
-
-			else if (
-                type.Equals("float")
-                || type.Equals("real")
-                )
-				return typeof(float);
-
-			else if (type.Equals("sql_variant"))
-				return typeof(object);
-
-			else if (type.Equals("uniqueidentifier"))
-				return typeof(Guid);
-
-
-			// ********************************
-			// önceki generatorda verilmemiş
-			else if (type.Equals("geography"))
-				return typeof(string);
-
-			else if (type.Equals("geometry"))
-				return typeof(string);
-
-			else if (type.Equals("hierarchyid"))
-				return typeof(string);
-
-			else if (type.Equals("xml"))
-				return typeof(string); // önceki generatorda "Xml" tipi basıyor
-
-			return null; 
-
-		}
     }
 }
