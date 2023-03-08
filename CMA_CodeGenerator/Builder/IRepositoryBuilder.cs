@@ -1,0 +1,105 @@
+﻿using System;
+using System.CodeDom;
+using System.CodeDom.Compiler;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace CMA_CodeGenerator.Builder
+{
+	public class IRepositoryBuilder
+	{
+		Dictionary<string, CodeCompileUnit> tableUnits;
+		string folderPath;
+		public IRepositoryBuilder(string path)
+		{
+			tableUnits = new Dictionary<string, CodeCompileUnit>();
+			folderPath = path;
+		}
+
+		public void AddTable(DatabaseTable table)
+		{
+			CodeCompileUnit compileUnit = new CodeCompileUnit();
+
+			CodeNamespace namespaceObj = new CodeNamespace("CMA.Dao");
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Linq"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Text"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Threading.Tasks"));
+
+			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"I{table.Name}Repository");
+			classObj.IsInterface = true;
+
+			//public string Add(Book newObj);
+			CodeMemberMethod addMethod = new CodeMemberMethod();
+			addMethod.Attributes= MemberAttributes.Public;
+	//		addMethod.StartDirectives.Add(
+	//new CodeRegionDirective(CodeRegionMode.Start, "public"));
+	//		addMethod.EndDirectives.Add(
+	//			new CodeRegionDirective(CodeRegionMode.End, String.Empty));
+			addMethod.Name = "Add";
+			addMethod.ReturnType = new CodeTypeReference(typeof(System.String));
+			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", "newObj"));
+			classObj.Members.Add(addMethod);
+
+			//public string Update(Book obj);
+			CodeMemberMethod updateMethod = new CodeMemberMethod();
+			updateMethod.Attributes = MemberAttributes.Public;
+			updateMethod.Name = "Update";
+			updateMethod.ReturnType = new CodeTypeReference(typeof(System.String));
+			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", "obj"));
+			classObj.Members.Add(updateMethod);
+
+			//public string Delete(string id, int userId);
+			CodeMemberMethod deleteMethod = new CodeMemberMethod();
+			deleteMethod.Attributes = MemberAttributes.Public;
+			deleteMethod.Name = "Delete";
+			deleteMethod.ReturnType = new CodeTypeReference(typeof(System.String));
+			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(System.String), "id"));
+			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(System.Int32), "userId"));
+			classObj.Members.Add(deleteMethod);
+
+			//public Book Get(string id);
+			CodeMemberMethod getMethod = new CodeMemberMethod();
+			getMethod.Attributes = MemberAttributes.Public;
+			getMethod.Name = "Get";
+			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
+			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(System.String), "id"));
+			classObj.Members.Add(getMethod);
+
+			//public IEnumerable<Book> GetAll();
+			CodeMemberMethod getAllMethod = new CodeMemberMethod();
+			getAllMethod.Attributes = MemberAttributes.Public;
+			getAllMethod.Name = "GetAll";
+			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
+			classObj.Members.Add(getAllMethod);
+
+			namespaceObj.Types.Add(classObj);
+			compileUnit.Namespaces.Add(namespaceObj);
+			tableUnits.Add(table.Name, compileUnit);
+		}
+
+		public void Build()
+		{
+			CodeDomProvider provider = CodeDomProvider.CreateProvider("CSharp");
+			CodeGeneratorOptions options = new CodeGeneratorOptions();
+			options.BracingStyle = "C";
+
+			foreach (var tableUnit in tableUnits)
+			{
+				using (StreamWriter sourceWriter = new StreamWriter($@"{folderPath}I{tableUnit.Key}Repository.cs"))
+				{
+					provider.GenerateCodeFromCompileUnit(
+						tableUnit.Value, sourceWriter, options);
+				}
+			}
+		}
+
+		private void AddToSolution()
+		{
+			throw new NotImplementedException();
+		}
+	}
+}

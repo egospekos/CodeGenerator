@@ -1,0 +1,127 @@
+﻿using System;
+using System.CodeDom;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace CMA_CodeGenerator.Builder.ViewBuilders
+{
+	public class HTMLBuilder
+	{
+		string content;
+		DatabaseTable table;
+		public HTMLBuilder(DatabaseTable table)
+		{
+			this.table = table;
+			content = "";
+			content +=
+				$@"<div class=""box box-primary"">
+	<div class=""box-header with-border"">
+		<h3 class=""box-title"">{table.Name}.SubTitle</h3>
+	</div><!-- /.box-header -->
+	<div class=""box-body"">
+		<div class=""row"">
+			<div class=""col-md-6"">
+			</div>
+			<div class=""col-md-6 text-right"">
+				<div class=""btn-group"" style=""margin-bottom:10px"">
+					{GenerateTableButtons()}
+				</div>
+			</div>
+		</div>
+		<table id=""{table.Name}Table"" class=""table table-striped table-bordered"" cellspacing=""0"" style=""width: 100%"">
+			<thead>
+				<tr>{GenerateTableColumns()}
+				</tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+		<div id=""add{table.Name}ModalDiv"" class=""modal fade"" role=""dialog"" tabindex='-1'>
+			<div class=""modal-dialog "">
+				<div class=""modal-content"">
+					<div class=""modal-header alert alert-info "">
+						<button type=""button"" class=""close"" data-dismiss=""modal"">&times;</button>
+						<h4 class=""modal-title""></h4>
+					</div>
+					<div class=""modal-body"">
+						<form class=""form-horizontal"" role=""form"">{GenerateFormInputs()}
+						</form>
+					</div>
+					<div class=""modal-footer"">
+						{GenerateAddModalFooter()}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div><!-- /.box-body -->
+	<div class=""box-footer"">
+	</div><!-- box-footer -->
+</div>";
+		}
+		public string Build()
+		{
+			return content;
+		}
+		
+		public string GenerateTableButtons()
+		{
+			string response = $@"<button type=""button"" class=""btn btn-primary btn-flat"" onclick=""refreshTable_{table.Name}()""><span class=""glyphicon glyphicon-refresh""></span><span class=""hidden-xs"">RefreshBtn</span></button>
+					<button type=""button"" class=""btn btn-primary btn-flat"" onclick=""add_{table.Name}()""><span class=""glyphicon glyphicon-plus-sign""></span><span class=""hidden-xs""> AddBtn</span></button>
+					<button type=""button"" class=""btn btn-primary btn-flat"" onclick=""update_{table.Name}()""><span class=""glyphicon glyphicon-edit""></span><span class=""hidden-xs"">UpdateBtn</span></button>
+					<button type=""button"" class=""btn btn-primary btn-flat"" onclick=""delete_{table.Name}()""><span class=""glyphicon glyphicon-remove-sign""></span><span class=""hidden-xs"">DeleteBtn</span></button>";
+			return response;
+		}
+		public string GenerateTableColumns()
+		{
+
+			string response = "";
+			int priority = 1;
+			foreach (var column in table.Columns)
+			{
+				response += $@"{GetColumnIndentation()}<th data-priority=""{priority}"">{table.Name}.{column.Name}</th>";
+			}
+			return response;
+		}
+
+		public string GenerateFormInputs()
+		{
+			string response = "";
+			foreach (var column in table.Columns)
+			{
+				//TİPE GÖRE AYARLANACAK
+				response += $@"{GetFormIndentation()}<div class=""form-group"">
+								<label class=""col-sm-5 control-label"" for=""Page"">{table.Name}.{column.Name}""</label>
+								<div class=""col-sm-7"">
+									<div class=""input-group"">
+										<span class=""input-group-addon""><i class=""fa fa-info""></i></span>
+										<input type=""text"" class=""form-control"" id=""{column.Name}"" placeholder=""{table.Name}.{column.Name}"" />
+									</div>
+								</div>
+							</div>";
+			}
+			return response;
+		}
+		
+		public string GenerateAddModalFooter()
+		{
+			string response = $@"<button type=""button"" class=""btn btn-default btn-danger pull-right"" data-dismiss=""modal""><span class=""glyphicon glyphicon-remove-sign""></span> CloseBtn</button>
+						<button type=""button"" class=""btn btn-default btn-success pull-right"" style=""margin-right: 5px;""><span class=""glyphicon glyphicon-ok-sign""></span>SaveBtn</button>
+						<div class=""loader pull-right"" style=""display: none;"">
+							<i class=""fa fa-spinner fa-spin fa-1x fa-fw""></i>
+							<span>Yukleniyor...</span>
+						</div>";
+			return response;
+		}
+
+		public string GetFormIndentation()
+		{
+			return $"{Environment.NewLine}\t\t\t\t\t\t\t";
+		}
+
+		public string GetColumnIndentation()
+		{
+			return $"{Environment.NewLine}\t\t\t\t\t";
+		}
+	}
+}
