@@ -264,8 +264,8 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenRefreshTableFunc()
 		{
-			string response = $@"function refreshTable_Books() {{
-		var table = $(""#BooksTable"").DataTable();
+			string response = $@"function refreshTable_{table.Name}() {{
+		var table = $(""#{table.Name}Table"").DataTable();
 		table.ajax.reload();
 	}}";
 			return response;
@@ -276,24 +276,49 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			string response = $@"function add_Books() {{
 		InitAddUpdateSelects(function () {{
 			//clear inputs or set defaults
+			{GenAddFuncFields()}
 			$(""#addBooksModalDiv"").find(""#Name"").val('');
 			SetNumericVal($(""#addBooksModalDiv"").find(""#Page""), '');
 
-			$(""#addBooksModalDiv"").find("".loader"").hide();
-			$(""#addBooksModalDiv"").find("".modal-footer"").find(""button"").show();
+			$(""#add{table.Name}ModalDiv"").find("".loader"").hide();
+			$(""#add{table.Name}ModalDiv"").find("".modal-footer"").find(""button"").show();
 
-			$(""#addBooksModalDiv"").attr(""openType"", ""0""); //add
-			$(""#addBooksModalDiv"").find("".modal-title"").text('AddTitle');
-			$(""#addBooksModalDiv"").modal('show');
+			$(""#add{table.Name}ModalDiv"").attr(""openType"", ""0""); //add
+			$(""#add{table.Name}ModalDiv"").find("".modal-title"").text('AddTitle');
+			$(""#add{table.Name}ModalDiv"").modal('show');
 		}});
 	}}";
 			return response;
 		}
+		public string GenAddFuncFields()
+		{
+			string response = $@"";
+			foreach (var col in table.Columns)
+			{
+				if (TypeConvertHelper.IsDateField(col.Type))
+				{
+					response += $@"{GenAddFuncIndentation()}$(""#addt{table.Name}ModalDiv"").find(""#{col.Name}"").data(""DateTimePicker"").date(null);";
+				}
+				else if (TypeConvertHelper.IsAutoNumericField(col.Type))
+				{
+					response += $@"{GenAddFuncIndentation()}SetNumericVal($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""), '');";
+				}
+				else
+				{
+					response += $@"{GenAddFuncIndentation()}$(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").val('');";
+				}
+			}
+			return response;
+		}
 
+		public string GenAddFuncIndentation()
+		{
+			return $"{Environment.NewLine}\t\t\t";
+		}
 		public string GenUpdateFunc()
 		{
-			string response = $@"function update_Books() {{
-		var table = $(""#BooksTable"").DataTable();
+			string response = $@"function update_{table.Name}() {{
+		var table = $(""#{table.Name}Table"").DataTable();
 		if (table.rows('.selected').data().length == 0) {{
 			//showError('SelectRow');
 			console.log('select row');
@@ -303,11 +328,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		InitAddUpdateSelects(function () {{
 			//set inputs
-			console.log(""***"");
-			console.log(row);
-			console.log(""***""); 
-			$(""#addBooksModalDiv"").find(""#Name"").val(row.name);
-			SetNumericVal($(""#addBooksModalDiv"").find(""#Page""), row.page); // row.Page
+			{GenUpdateFuncFields()}
 
 			$(""#addBooksModalDiv"").find("".loader"").hide();
 			$(""#addBooksModalDiv"").find("".modal-footer"").find(""button"").show();
@@ -318,6 +339,31 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 		}});
 	}}";
 			return response;
+		}
+
+		public string GenUpdateFuncFields()
+		{
+			string response = $@"";
+			foreach (var col in table.Columns)
+			{
+				if (TypeConvertHelper.IsDateField(col.Type))
+				{
+					response += $@"{GenUpdateuncIndentation()}$(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").data(""DateTimePicker"").date(DateMoment(row.{col.Name}));";
+				}
+				else if (TypeConvertHelper.IsAutoNumericField(col.Type))
+				{
+					response += $@"{GenUpdateuncIndentation()}SetNumericVal($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""), row.{col.Name});";
+				}
+				else
+				{
+					response += $@"{GenUpdateuncIndentation()}$(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").val(row.{col.Name});";
+				}
+			}
+			return response;
+		}
+		public string GenUpdateuncIndentation()
+		{
+			return $"{Environment.NewLine}\t\t\t";
 		}
 
 		public string GenDateMomentFunc()
@@ -341,8 +387,8 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenDeleteFunc()
 		{
-			string response = $@"function delete_Books() {{
-		var table = $(""#BooksTable"").DataTable();
+			string response = $@"function delete_{table.Name}() {{
+		var table = $(""#{table.Name}Table"").DataTable();
 		if (table.rows('.selected').data().length == 0) {{
 			//showError('select row');
 			console.log('select row');
@@ -351,7 +397,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 		var id = table.rows('.selected').data()[0].Id;
 
 		ConfirmDial('DeleteRowConfirm', function () {{
-			Send('@Url.Action(""Delete"", ""Book"")', ""POST"", {{ id: id }}, function (msg) {{
+			Send('@Url.Action(""Delete"", ""{table.Name}"")', ""POST"", {{ id: id }}, function (msg) {{
 				//showSuccess('SuccessMessage');
 				console.log('SuccessMessage');
 				table.ajax.reload();
