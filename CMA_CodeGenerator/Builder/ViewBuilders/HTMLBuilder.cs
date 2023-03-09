@@ -1,6 +1,7 @@
 ﻿using System;
 using System.CodeDom;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -79,7 +80,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			int priority = 1;
 			foreach (var column in table.Columns)
 			{
-				response += $@"{GetColumnIndentation()}<th data-priority=""{priority}"">{table.Name}.{column.Name}</th>";
+				response += $@"{GetColumnIndentation()}<th data-priority=""{priority++}"">Localization.Get(""{table.Name}.{column.Name}"")</th>";
 			}
 			return response;
 		}
@@ -87,15 +88,15 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 		public string GenerateFormInputs()
 		{
 			string response = "";
-			foreach (var column in table.Columns)
+			foreach (var col in table.Columns)
 			{
-				//TİPE GÖRE AYARLANACAK
-				response += $@"{GetFormIndentation()}<div class=""form-group"">
-								<label class=""col-sm-5 control-label"" for=""Page"">{table.Name}.{column.Name}""</label>
+				//maxlength gelecek
+				response += $@"{GetFormIndentation()}<div class=""form-group"" >
+								<label class=""col-sm-5 control-label"" for=""{col.Name}"">Localization.Get(""{table.Name}.{col.Name}"")</label>
 								<div class=""col-sm-7"">
 									<div class=""input-group"">
 										<span class=""input-group-addon""><i class=""fa fa-info""></i></span>
-										<input type=""text"" class=""form-control"" id=""{column.Name}"" placeholder=""{table.Name}.{column.Name}"" />
+										<input type=""text"" class=""form-control"" id=""{col.Name}"" placeholder=""Localization.Get(""{table.Name}.{col.Name}"")"" />
 									</div>
 								</div>
 							</div>";

@@ -407,30 +407,6 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			return response;
 		}
 
-		public string aa()
-		{
-			string response = $@"";
-			return response;
-		}
-
-		public string aaa()
-		{
-			string response = $@"";
-			return response;
-		}
-
-		public string aaaaa()
-		{
-			string response = $@"";
-			return response;
-		}
-
-		public string aaaaaaaa()
-		{
-			string response = $@"";
-			return response;
-		}
-
 		public string Build()
 		{
 			return content;

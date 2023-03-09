@@ -25,6 +25,7 @@ namespace CMA_CodeGenerator
     {
         public string Name { get; set; }
         public string Type { get; set; }
+        public int maxlength { get; set; }
         public DatabaseColumn(string colName, string colType)
         {
             this.Name = colName;
