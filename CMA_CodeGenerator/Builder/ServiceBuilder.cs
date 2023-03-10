@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace CMA_CodeGenerator.Builder
 {
@@ -40,10 +41,11 @@ namespace CMA_CodeGenerator.Builder
 			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"{table.Name}Service");
 			classObj.IsClass = true;
 			classObj.BaseTypes.Add($@"I{table.Name}Service");
+			classObj.BaseTypes.Add($@"BaseBusiness<{table.Name}>");
 
 			CodeMemberField serviceInterfaceInjection = new CodeMemberField();
 			serviceInterfaceInjection.Attributes = MemberAttributes.Public;
-			serviceInterfaceInjection.Name = @$"_{table.Name}Repository";
+			serviceInterfaceInjection.Name = @$"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository";
 			serviceInterfaceInjection.Type = new CodeTypeReference(@$"I{table.Name}Repository");
 			classObj.Members.Add(serviceInterfaceInjection);
 
@@ -52,7 +54,7 @@ namespace CMA_CodeGenerator.Builder
 			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"I{table.Name}Repository", $@"{table.Name}Repository"));
 
 			constructor.Statements.Add(new CodeAssignStatement(
-					new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+					new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
 					, new CodeArgumentReferenceExpression($@"{table.Name}Repository"))
 				);
 			classObj.Members.Add(constructor);
@@ -62,12 +64,12 @@ namespace CMA_CodeGenerator.Builder
 			addMethod.Name = "Add";
 			addMethod.Attributes = MemberAttributes.Public;
 			addMethod.ReturnType = new CodeTypeReference(typeof(string));
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"newObj"));
+			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 			CodeMethodReturnStatement addReturnStatement = new CodeMethodReturnStatement();
 			addReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
 				, "Add"
-				, new CodeArgumentReferenceExpression("newObj")
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}")
 			);
 			addMethod.Statements.Add(addReturnStatement);
 			classObj.Members.Add(addMethod);
@@ -76,12 +78,12 @@ namespace CMA_CodeGenerator.Builder
 			updateMethod.Name = "Update";
 			updateMethod.Attributes = MemberAttributes.Public;
 			updateMethod.ReturnType = new CodeTypeReference(typeof(string));
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"obj"));
+			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 			CodeMethodReturnStatement updateReturnStatement = new CodeMethodReturnStatement();
 			updateReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
 				, "Update"
-				, new CodeArgumentReferenceExpression("obj")
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}")
 			);
 			updateMethod.Statements.Add(updateReturnStatement);
 			classObj.Members.Add(updateMethod);
@@ -97,7 +99,7 @@ namespace CMA_CodeGenerator.Builder
 			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
 			CodeMethodReturnStatement deleteReturnStatement = new CodeMethodReturnStatement();
 			deleteReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
 				, "Delete"
 				, new CodeArgumentReferenceExpression("id")
 				, new CodeArgumentReferenceExpression("userId")
@@ -112,7 +114,7 @@ namespace CMA_CodeGenerator.Builder
 			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
 			CodeMethodReturnStatement getReturnStatement = new CodeMethodReturnStatement();
 			getReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
 				, "Get"
 				, new CodeArgumentReferenceExpression("id")
 			);
@@ -125,7 +127,7 @@ namespace CMA_CodeGenerator.Builder
 			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
 			CodeMethodReturnStatement getAllReturnStatement = new CodeMethodReturnStatement();
 			getAllReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
 				, "GetAll"
 			);
 			getAllMethod.Statements.Add(getAllReturnStatement);

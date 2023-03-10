@@ -50,12 +50,12 @@ namespace CMA_CodeGenerator.Builder
             addMethod.Name = "Add";
 			addMethod.Attributes = MemberAttributes.Public;
 			addMethod.ReturnType = new CodeTypeReference(typeof(string));
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"newObj"));
+			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 
             CodeMethodReturnStatement noErrorStatement = new CodeMethodReturnStatement();
 			noErrorStatement.Expression = new CodePrimitiveExpression("");
 
-            CodeMethodInvokeExpression baseInsert = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(),"Insert", new CodeArgumentReferenceExpression("newObj"));
+            CodeMethodInvokeExpression baseInsert = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(),"Insert", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 
 			CodeConditionStatement addCondition = new CodeConditionStatement(
 			baseInsert,
@@ -74,8 +74,8 @@ namespace CMA_CodeGenerator.Builder
 			updateMethod.Name = "Update";
 			updateMethod.Attributes = MemberAttributes.Public;
 			updateMethod.ReturnType = new CodeTypeReference(typeof(string));
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"obj"));
-			CodeMethodInvokeExpression baseUpdate = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Update", new CodeArgumentReferenceExpression("obj"));
+			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
+			CodeMethodInvokeExpression baseUpdate = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Update", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 
 			CodeConditionStatement updateCondition = new CodeConditionStatement(
 			baseUpdate,

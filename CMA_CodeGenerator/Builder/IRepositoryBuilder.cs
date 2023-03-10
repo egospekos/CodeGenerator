@@ -41,7 +41,7 @@ namespace CMA_CodeGenerator.Builder
 	//			new CodeRegionDirective(CodeRegionMode.End, String.Empty));
 			addMethod.Name = "Add";
 			addMethod.ReturnType = new CodeTypeReference(typeof(System.String));
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", "newObj"));
+			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 			classObj.Members.Add(addMethod);
 
 			//public string Update(Book obj);
@@ -49,7 +49,7 @@ namespace CMA_CodeGenerator.Builder
 			updateMethod.Attributes = MemberAttributes.Public;
 			updateMethod.Name = "Update";
 			updateMethod.ReturnType = new CodeTypeReference(typeof(System.String));
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", "obj"));
+			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
 			classObj.Members.Add(updateMethod);
 
 			//public string Delete(string id, int userId);
