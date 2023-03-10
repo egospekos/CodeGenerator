@@ -12,16 +12,18 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
     {
         Dictionary<string, Content> tableUnits;
         string folderPath;
+        string layoutPagePath;
 
-        public ViewBuilder(string path)
+        public ViewBuilder(string path,string layoutPagePath)
         {
             tableUnits = new Dictionary<string, Content>();
             folderPath = path;
+			this.layoutPagePath = layoutPagePath;
         }
         public void AddTable(DatabaseTable table)
         {
             Content content = new Content();
-            content.cssBuilder = new CSSBuilder(table);
+            content.cssBuilder = new CSSBuilder();
             content.htmlBuilder = new HTMLBuilder(table);
             content.jsBuilder = new JSBuilder(table);
             tableUnits.Add(table.Name, content);
@@ -35,11 +37,22 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
             foreach (var tableUnit in tableUnits)
             {
-                using (StreamWriter sourceWriter = new StreamWriter($@"{folderPath}{tableUnit.Key}.cshtml"))
+                string content = $@"@using Azure.Core
+
+@{{
+
+	Layout = ""{layoutPagePath}"";
+}}";
+                content += $@"{Environment.NewLine}";
+                content += $@"<style>{Environment.NewLine}{tableUnit.Value.cssBuilder.Build()}{Environment.NewLine}</style>";
+                content += $@"{Environment.NewLine}";
+                content += $@"{Environment.NewLine}<html>{Environment.NewLine}{tableUnit.Value.htmlBuilder.Build()}{Environment.NewLine}</html>";
+                content += $@"{Environment.NewLine}";
+                content += $@"{Environment.NewLine}<script>{Environment.NewLine}{tableUnit.Value.jsBuilder.Build()}{Environment.NewLine}</script>";
+
+				using (StreamWriter sourceWriter = new StreamWriter($@"{folderPath}{tableUnit.Key}.cshtml"))
                 {
-                    sourceWriter.WriteLine($@"<style>{Environment.NewLine}{tableUnit.Value.cssBuilder.Build()}{Environment.NewLine}</style>");
-                    sourceWriter.WriteLine($@"{Environment.NewLine}<html>{Environment.NewLine}{tableUnit.Value.htmlBuilder.Build()}{Environment.NewLine}</html>");
-                    sourceWriter.WriteLine($@"{Environment.NewLine}<script>{Environment.NewLine}{tableUnit.Value.jsBuilder.Build()}{Environment.NewLine}</script>");
+					sourceWriter.WriteLine(content);
                 }
                 //AddToSolution();
             }

@@ -53,7 +53,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 		}
 		public string GenInitNumberDatesFunc()
 		{
-			string response = $@"$function InitNumberDates_{table.Name}() {{
+			string response = $@"function InitNumberDates_{table.Name}() {{
 			
 		//format numbers{GetFormatNumerics()}
 		//format dates{GetFormatDates()}
@@ -169,7 +169,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenInitializeTableFunc()
 		{
-			string response = $@"function InitializeTableBooks() {{
+			string response = $@"function InitializeTable{table.Name}() {{
 
 		var table = $(""#{table.Name}Table"").DataTable({{
 			""language"": {{
@@ -273,7 +273,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenAddFunc()
 		{
-			string response = $@"function add_Books() {{
+			string response = $@"function add_{table.Name}() {{
 		InitAddUpdateSelects(function () {{
 			//clear inputs or set defaults
 			{GenAddFuncFields()}

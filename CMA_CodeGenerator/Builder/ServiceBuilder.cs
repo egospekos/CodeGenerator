@@ -22,10 +22,115 @@ namespace CMA_CodeGenerator.Builder
 		{
 			CodeCompileUnit compileUnit = new CodeCompileUnit();
 
-			CodeNamespace namespaceObj = new CodeNamespace("CMA.Daooooo");
+			CodeNamespace namespaceObj = new CodeNamespace("CMA.Business");
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Dao"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Dao.Authorization"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity.Identity"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity.Web"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("Microsoft.AspNetCore.Identity"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Linq"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Security.Claims"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Security.Principal"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Text"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Threading.Tasks"));
 
-			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"I{table.Name}Service");
-			classObj.IsInterface = true;
+			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"{table.Name}Service");
+			classObj.IsClass = true;
+			classObj.BaseTypes.Add($@"I{table.Name}Service");
+
+			CodeMemberField serviceInterfaceInjection = new CodeMemberField();
+			serviceInterfaceInjection.Attributes = MemberAttributes.Public;
+			serviceInterfaceInjection.Name = @$"_{table.Name}Repository";
+			serviceInterfaceInjection.Type = new CodeTypeReference(@$"I{table.Name}Repository");
+			classObj.Members.Add(serviceInterfaceInjection);
+
+			CodeConstructor constructor = new CodeConstructor();
+			constructor.Attributes = MemberAttributes.Public;
+			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"I{table.Name}Repository", $@"{table.Name}Repository"));
+
+			constructor.Statements.Add(new CodeAssignStatement(
+					new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+					, new CodeArgumentReferenceExpression($@"{table.Name}Repository"))
+				);
+			classObj.Members.Add(constructor);
+
+
+			CodeMemberMethod addMethod = new CodeMemberMethod();
+			addMethod.Name = "Add";
+			addMethod.Attributes = MemberAttributes.Public;
+			addMethod.ReturnType = new CodeTypeReference(typeof(string));
+			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"newObj"));
+			CodeMethodReturnStatement addReturnStatement = new CodeMethodReturnStatement();
+			addReturnStatement.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				, "Add"
+				, new CodeArgumentReferenceExpression("newObj")
+			);
+			addMethod.Statements.Add(addReturnStatement);
+			classObj.Members.Add(addMethod);
+
+			CodeMemberMethod updateMethod = new CodeMemberMethod();
+			updateMethod.Name = "Update";
+			updateMethod.Attributes = MemberAttributes.Public;
+			updateMethod.ReturnType = new CodeTypeReference(typeof(string));
+			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"obj"));
+			CodeMethodReturnStatement updateReturnStatement = new CodeMethodReturnStatement();
+			updateReturnStatement.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				, "Update"
+				, new CodeArgumentReferenceExpression("obj")
+			);
+			updateMethod.Statements.Add(updateReturnStatement);
+			classObj.Members.Add(updateMethod);
+
+
+
+
+			CodeMemberMethod deleteMethod = new CodeMemberMethod();
+			deleteMethod.Name = "Delete";
+			deleteMethod.Attributes = MemberAttributes.Public;
+			deleteMethod.ReturnType = new CodeTypeReference(typeof(string));
+			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
+			CodeMethodReturnStatement deleteReturnStatement = new CodeMethodReturnStatement();
+			deleteReturnStatement.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				, "Delete"
+				, new CodeArgumentReferenceExpression("id")
+				, new CodeArgumentReferenceExpression("userId")
+			);
+			deleteMethod.Statements.Add(deleteReturnStatement);
+			classObj.Members.Add(deleteMethod);
+
+			CodeMemberMethod getMethod = new CodeMemberMethod();
+			getMethod.Name = "Get";
+			getMethod.Attributes = MemberAttributes.Public;
+			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
+			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeMethodReturnStatement getReturnStatement = new CodeMethodReturnStatement();
+			getReturnStatement.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				, "Get"
+				, new CodeArgumentReferenceExpression("id")
+			);
+			getMethod.Statements.Add(getReturnStatement);
+			classObj.Members.Add(getMethod);
+
+			CodeMemberMethod getAllMethod = new CodeMemberMethod();
+			getAllMethod.Name = "GetAll";
+			getAllMethod.Attributes = MemberAttributes.Public;
+			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
+			CodeMethodReturnStatement getAllReturnStatement = new CodeMethodReturnStatement();
+			getAllReturnStatement.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Repository")
+				, "GetAll"
+			);
+			getAllMethod.Statements.Add(getAllReturnStatement);
+			classObj.Members.Add(getAllMethod);
+
 
 			namespaceObj.Types.Add(classObj);
 			compileUnit.Namespaces.Add(namespaceObj);
@@ -40,7 +145,7 @@ namespace CMA_CodeGenerator.Builder
 
 			foreach (var tableUnit in tableUnits)
 			{
-				using (StreamWriter sourceWriter = new StreamWriter($@"{folderPath}I{tableUnit.Key}Service.cs"))
+				using (StreamWriter sourceWriter = new StreamWriter($@"{folderPath}{tableUnit.Key}Service.cs"))
 				{
 					provider.GenerateCodeFromCompileUnit(
 						tableUnit.Value, sourceWriter, options);

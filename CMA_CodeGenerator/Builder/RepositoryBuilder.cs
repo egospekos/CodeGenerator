@@ -41,7 +41,7 @@ namespace CMA_CodeGenerator.Builder
 			CodeConstructor constructor = new CodeConstructor();
 			constructor.Attributes = MemberAttributes.Public;
 			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"IConfiguration", $@"configuration"));
-			constructor.Parameters.Add(new CodeParameterDeclarationExpression(typeof(string), $@"connectionStringName"));
+			constructor.Parameters.Add(new CodeParameterDeclarationExpression(typeof(string), $@"connectionStringName = null"));
             constructor.BaseConstructorArgs.Add(new CodeArgumentReferenceExpression("configuration"));
             constructor.BaseConstructorArgs.Add(new CodeArgumentReferenceExpression("connectionStringName"));
 			classObj.Members.Add(constructor);
@@ -51,28 +51,72 @@ namespace CMA_CodeGenerator.Builder
 			addMethod.Attributes = MemberAttributes.Public;
 			addMethod.ReturnType = new CodeTypeReference(typeof(string));
 			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"newObj"));
+
+            CodeMethodReturnStatement noErrorStatement = new CodeMethodReturnStatement();
+			noErrorStatement.Expression = new CodePrimitiveExpression("");
+
+            CodeMethodInvokeExpression baseInsert = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(),"Insert", new CodeArgumentReferenceExpression("newObj"));
+
+			CodeConditionStatement addCondition = new CodeConditionStatement(
+			baseInsert,
+			new CodeStatement[] { noErrorStatement }
+			);
+			addMethod.Statements.Add(addCondition);
+
+			CodeMethodReturnStatement errorStatement = new CodeMethodReturnStatement();
+			errorStatement.Expression = new CodePrimitiveExpression("DBAdd");
+            addMethod.Statements.Add(errorStatement);
+
 			classObj.Members.Add(addMethod);
 
+            //
 			CodeMemberMethod updateMethod = new CodeMemberMethod();
 			updateMethod.Name = "Update";
 			updateMethod.Attributes = MemberAttributes.Public;
 			updateMethod.ReturnType = new CodeTypeReference(typeof(string));
 			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"obj"));
+			CodeMethodInvokeExpression baseUpdate = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Update", new CodeArgumentReferenceExpression("obj"));
+
+			CodeConditionStatement updateCondition = new CodeConditionStatement(
+			baseUpdate,
+			new CodeStatement[] { noErrorStatement }
+			);
+			updateMethod.Statements.Add(updateCondition);
+			CodeMethodReturnStatement errorUpdateStatement = new CodeMethodReturnStatement();
+			errorUpdateStatement.Expression = new CodePrimitiveExpression("DBUpdate");
+			updateMethod.Statements.Add(errorUpdateStatement);
 			classObj.Members.Add(updateMethod);
 
+            //
 			CodeMemberMethod deleteMethod = new CodeMemberMethod();
 			deleteMethod.Name = "Delete";
 			deleteMethod.Attributes = MemberAttributes.Public;
 			deleteMethod.ReturnType = new CodeTypeReference(typeof(string));
 			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
 			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
+			CodeMethodInvokeExpression baseDelete = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Delete", new CodeArgumentReferenceExpression("id"));
+
+			CodeConditionStatement deleteCondition = new CodeConditionStatement(
+			baseDelete,
+			new CodeStatement[] { noErrorStatement }
+			);
+			deleteMethod.Statements.Add(deleteCondition);
+			CodeMethodReturnStatement errorDeleteStatement = new CodeMethodReturnStatement();
+			errorDeleteStatement.Expression = new CodePrimitiveExpression("DBDelete");
+			deleteMethod.Statements.Add(errorDeleteStatement);
 			classObj.Members.Add(deleteMethod);
 
+			//GET
 			CodeMemberMethod getMethod = new CodeMemberMethod();
 			getMethod.Name = "Get";
 			getMethod.Attributes = MemberAttributes.Public;
 			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
 			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+
+			CodeMethodReturnStatement returnGetStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseGet = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetByID", new CodeArgumentReferenceExpression("id"));
+			returnGetStatement.Expression= baseGet;
+			getMethod.Statements.Add(returnGetStatement);
 			classObj.Members.Add(getMethod);
 
 			CodeMemberMethod getAllMethod = new CodeMemberMethod();
@@ -80,6 +124,10 @@ namespace CMA_CodeGenerator.Builder
 			getAllMethod.Attributes = MemberAttributes.Public;
 			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
 			getAllMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeMethodReturnStatement returnGetAllStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseGetAll = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetAll");
+			returnGetAllStatement.Expression = baseGetAll;
+			getAllMethod.Statements.Add(returnGetAllStatement);
 			classObj.Members.Add(getAllMethod);
 
 			namespaceObj.Types.Add(classObj);

@@ -34,10 +34,11 @@ namespace CMA_CodeGenerator.Builder
 				serviceBuilder = new ServiceBuilder(configs.serviceFolder);
 				IserviceBuilder = new IServiceBuilder(configs.IserviceFolder);
 				controllerBuilder = new ControllerBuilder(configs.controllerFolder);
-				viewBuilder = new ViewBuilder(configs.entityFolder);
+				viewBuilder = new ViewBuilder(configs.entityFolder,configs.layoutPagePath);
 			}
 			
         }
+
 
         public void AddEntity(DatabaseTable table)
         {
@@ -74,12 +75,12 @@ namespace CMA_CodeGenerator.Builder
 
 		public void Build()
         {
-			//entityBuilder.Build();
-            //IrepositoryBuilder.Build();
-            //repositoryBuilder.Build();
-            //IserviceBuilder.Build();
-            //serviceBuilder.Build();
-            //controllerBuilder.Build();
+			entityBuilder.Build();
+            IrepositoryBuilder.Build();
+            repositoryBuilder.Build();
+            IserviceBuilder.Build();
+            serviceBuilder.Build();
+            controllerBuilder.Build();
             viewBuilder.Build();
 
 		}

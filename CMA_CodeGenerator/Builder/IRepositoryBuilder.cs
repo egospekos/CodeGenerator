@@ -57,8 +57,8 @@ namespace CMA_CodeGenerator.Builder
 			deleteMethod.Attributes = MemberAttributes.Public;
 			deleteMethod.Name = "Delete";
 			deleteMethod.ReturnType = new CodeTypeReference(typeof(System.String));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(System.String), "id"));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(System.Int32), "userId"));
+			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
+			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "userId"));
 			classObj.Members.Add(deleteMethod);
 
 			//public Book Get(string id);
@@ -66,7 +66,7 @@ namespace CMA_CodeGenerator.Builder
 			getMethod.Attributes = MemberAttributes.Public;
 			getMethod.Name = "Get";
 			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
-			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(System.String), "id"));
+			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
 			classObj.Members.Add(getMethod);
 
 			//public IEnumerable<Book> GetAll();

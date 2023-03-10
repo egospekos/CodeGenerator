@@ -15,5 +15,6 @@ namespace CMA_CodeGenerator
 		public string IserviceFolder { get; set; }
 		public string viewFolder { get; set; }
 		public string controllerFolder { get; set; }
+		public string layoutPagePath { get; set; }
 	}
 }

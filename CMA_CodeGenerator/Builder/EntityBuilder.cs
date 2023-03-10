@@ -38,22 +38,25 @@ namespace CMA_CodeGenerator.Builder
             classObj.TypeAttributes = TypeAttributes.Public;
             foreach (var column in table.Columns)
             {
-                CodeMemberField property = new CodeMemberField();
-                property.Name = column.Name + " { get; set; }";
-                property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
-                property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type));
+                //CodeMemberField property = new CodeMemberField();
+                //property.Name = column.Name + " { get; set; }";
+                //property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
+                //property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type));
 
                 // getter setter boş oluşturmak için field açılıp name içine string veriliyor.
 
-                //CodeMemberProperty property = new CodeMemberProperty();
-                //property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
-                //property.Name = column.Name;
-                //property.HasGet = true;
-                //property.HasSet = true;
-                //property.Type = new CodeTypeReference(GetPropertyType(column.Type)); // ?????????
-                //property.GetStatements.Add(new CodeMethodReturnStatement(
-                //    new CodeFieldReferenceExpression(
-                //    new CodeThisReferenceExpression(), column.Name + "Value")));
+                CodeMemberProperty property = new CodeMemberProperty();
+                property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
+                property.Name = column.Name;
+                property.HasGet = true;
+                property.HasSet = true;
+                property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type)); // ?????????
+                property.GetStatements.Add(new CodeMethodReturnStatement(
+                    new CodeFieldReferenceExpression(
+                    new CodeThisReferenceExpression(), column.Name)));
+                property.SetStatements.Add(new CodeAssignStatement(
+					    new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), column.Name)
+					, new CodeArgumentReferenceExpression($@"value")));
                 classObj.Members.Add(property);
             }
 
