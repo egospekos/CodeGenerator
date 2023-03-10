@@ -76,12 +76,12 @@ namespace CMA_CodeGenerator.Builder
 		public void Build()
         {
 			entityBuilder.Build();
-            IrepositoryBuilder.Build();
-            repositoryBuilder.Build();
-            IserviceBuilder.Build();
-            serviceBuilder.Build();
-            controllerBuilder.Build();
-            viewBuilder.Build();
+            //IrepositoryBuilder.Build();
+            //repositoryBuilder.Build();
+            //IserviceBuilder.Build();
+            //serviceBuilder.Build();
+            //controllerBuilder.Build();
+            //viewBuilder.Build();
 
 		}
     }

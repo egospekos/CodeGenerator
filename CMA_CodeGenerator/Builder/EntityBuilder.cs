@@ -38,29 +38,36 @@ namespace CMA_CodeGenerator.Builder
             classObj.TypeAttributes = TypeAttributes.Public;
             foreach (var column in table.Columns)
             {
-                //CodeMemberField property = new CodeMemberField();
-                //property.Name = column.Name + " { get; set; }";
-                //property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
-                //property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type));
+				CodeSnippetTypeMember snippet = new CodeSnippetTypeMember();
+				snippet.Text = $"\t\t\tpublic {TypeConvertHelper.ConvertFromSqlToString(column.Type)} {column.Name} {{ get; set; }}{Environment.NewLine}";
+				classObj.Members.Add(snippet);
 
-                // getter setter boş oluşturmak için field açılıp name içine string veriliyor.
+				// field olarak açılırsa sonuna ; ekliyor
 
-                CodeMemberProperty property = new CodeMemberProperty();
-                property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
-                property.Name = column.Name;
-                property.HasGet = true;
-                property.HasSet = true;
-                property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type)); // ?????????
-                property.GetStatements.Add(new CodeMethodReturnStatement(
-                    new CodeFieldReferenceExpression(
-                    new CodeThisReferenceExpression(), column.Name)));
-                property.SetStatements.Add(new CodeAssignStatement(
-					    new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), column.Name)
-					, new CodeArgumentReferenceExpression($@"value")));
-                classObj.Members.Add(property);
-            }
+				//CodeMemberField property = new CodeMemberField();
+				//property.Name = column.Name + " { get; set; }";
+				//property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
+				//property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type));
+				//classObj.Members.Add(property);
 
-            namespaceObj.Types.Add(classObj);
+				// property olarak oluşturulursa getter setter bodysi doldurulması gerekiyor
+
+				//           CodeMemberProperty property = new CodeMemberProperty();
+				//           property.Attributes = MemberAttributes.Public | MemberAttributes.Final;
+				//           property.Name = column.Name;
+				//           property.HasGet = true;
+				//           property.HasSet = true;
+				//           property.Type = new CodeTypeReference(TypeConvertHelper.ConvertFromSqlType(column.Type)); // ?????????
+				//           property.GetStatements.Add(new CodeMethodReturnStatement(
+				//               new CodeFieldReferenceExpression(
+				//               new CodeThisReferenceExpression(), column.Name)));
+				//           property.SetStatements.Add(new CodeAssignStatement(
+				//    new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), column.Name)
+				//, new CodeArgumentReferenceExpression($@"value")));
+				//           classObj.Members.Add(property);
+			}
+
+			namespaceObj.Types.Add(classObj);
             compileUnit.Namespaces.Add(namespaceObj);
             tableUnits.Add(table.Name, compileUnit);
         }
@@ -80,7 +87,6 @@ namespace CMA_CodeGenerator.Builder
                 }
                 //AddToSolution();
             }
-            //StreamWriter($@"C:\\Repos\\GENERATEDCLASSES\\{table.Name}.cs")
 
         }
 

@@ -121,5 +121,89 @@ namespace CMA_CodeGenerator
 				|| type == "time"
 				);
 		}
+
+		public static string ConvertFromSqlToString(string type)
+		{
+			if (type.Equals("nvarchar")
+				|| type.Equals("varchar")
+				|| type.Equals("char")
+				|| type.Equals("nchar")
+				|| type.Equals("ntext")
+				|| type.Equals("text")
+			   )
+				return "string";
+
+			else if (type.Equals("int"))
+				return "int";
+
+			else if (type.Equals("bigint"))
+				return "long";
+
+			else if (type.Equals("smallint"))
+				return "short";
+
+			else if (
+				type.Equals("binary")
+				|| type.Equals("varbinary")
+				|| type.Equals("image")
+				|| type.Equals("timestamp")
+				)
+				return "byte[]";
+
+			else if (
+				type.Equals("bit")
+				|| type.Equals("tinyint")
+				)
+				return "byte";
+
+			else if (
+				type.Equals("date")
+				|| type.Equals("datetime")
+				|| type.Equals("datetime2")
+				|| type.Equals("smalldatetime")
+				)
+				return "DateTime";
+
+			else if (type.Equals("datetimeoffset"))
+				return "DateTimeOffset";
+
+			else if (type.Equals("time"))
+				return "TimeSpan";
+
+			else if (
+				type.Equals("decimal")
+				|| type.Equals("money")
+				|| type.Equals("smallmoney")
+				|| type.Equals("numeric")
+				)
+				return "decimal";
+
+			else if (
+				type.Equals("float")
+				|| type.Equals("real")
+				)
+				return "float";
+
+			else if (type.Equals("sql_variant"))
+				return "object";
+
+			else if (type.Equals("uniqueidentifier"))
+				return "Guid";
+
+			else if (type.Equals("geography"))
+				return "string";
+
+			else if (type.Equals("geometry"))
+				return "string";
+
+			else if (type.Equals("hierarchyid"))
+				return "string";
+
+			else if (type.Equals("xml"))
+				return "string";
+
+			return null;
+
+		}
 	}
 }
