@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -38,104 +39,132 @@ namespace CMA_CodeGenerator.Builder
             classObj.BaseTypes.Add($@"BaseRepository<{table.Name}>");
             classObj.BaseTypes.Add($@"I{table.Name}Repository");
 
-			CodeConstructor constructor = new CodeConstructor();
-			constructor.Attributes = MemberAttributes.Public;
-			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"IConfiguration", $@"configuration"));
-			constructor.Parameters.Add(new CodeParameterDeclarationExpression(typeof(string), $@"connectionStringName = null"));
-            constructor.BaseConstructorArgs.Add(new CodeArgumentReferenceExpression("configuration"));
-            constructor.BaseConstructorArgs.Add(new CodeArgumentReferenceExpression("connectionStringName"));
-			classObj.Members.Add(constructor);
-
-			CodeMemberMethod addMethod = new CodeMemberMethod();
-            addMethod.Name = "Add";
-			addMethod.Attributes = MemberAttributes.Public;
-			addMethod.ReturnType = new CodeTypeReference(typeof(string));
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-
-            CodeMethodReturnStatement noErrorStatement = new CodeMethodReturnStatement();
-			noErrorStatement.Expression = new CodePrimitiveExpression("");
-
-            CodeMethodInvokeExpression baseInsert = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(),"Insert", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-
-			CodeConditionStatement addCondition = new CodeConditionStatement(
-			baseInsert,
-			new CodeStatement[] { noErrorStatement }
-			);
-			addMethod.Statements.Add(addCondition);
-
-			CodeMethodReturnStatement errorStatement = new CodeMethodReturnStatement();
-			errorStatement.Expression = new CodePrimitiveExpression("DBAdd");
-            addMethod.Statements.Add(errorStatement);
-
-			classObj.Members.Add(addMethod);
-
-            //
-			CodeMemberMethod updateMethod = new CodeMemberMethod();
-			updateMethod.Name = "Update";
-			updateMethod.Attributes = MemberAttributes.Public;
-			updateMethod.ReturnType = new CodeTypeReference(typeof(string));
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-			CodeMethodInvokeExpression baseUpdate = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Update", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-
-			CodeConditionStatement updateCondition = new CodeConditionStatement(
-			baseUpdate,
-			new CodeStatement[] { noErrorStatement }
-			);
-			updateMethod.Statements.Add(updateCondition);
-			CodeMethodReturnStatement errorUpdateStatement = new CodeMethodReturnStatement();
-			errorUpdateStatement.Expression = new CodePrimitiveExpression("DBUpdate");
-			updateMethod.Statements.Add(errorUpdateStatement);
-			classObj.Members.Add(updateMethod);
-
-            //
-			CodeMemberMethod deleteMethod = new CodeMemberMethod();
-			deleteMethod.Name = "Delete";
-			deleteMethod.Attributes = MemberAttributes.Public;
-			deleteMethod.ReturnType = new CodeTypeReference(typeof(string));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
-			CodeMethodInvokeExpression baseDelete = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Delete", new CodeArgumentReferenceExpression("id"));
-
-			CodeConditionStatement deleteCondition = new CodeConditionStatement(
-			baseDelete,
-			new CodeStatement[] { noErrorStatement }
-			);
-			deleteMethod.Statements.Add(deleteCondition);
-			CodeMethodReturnStatement errorDeleteStatement = new CodeMethodReturnStatement();
-			errorDeleteStatement.Expression = new CodePrimitiveExpression("DBDelete");
-			deleteMethod.Statements.Add(errorDeleteStatement);
-			classObj.Members.Add(deleteMethod);
-
-			//GET
-			CodeMemberMethod getMethod = new CodeMemberMethod();
-			getMethod.Name = "Get";
-			getMethod.Attributes = MemberAttributes.Public;
-			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
-			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-
-			CodeMethodReturnStatement returnGetStatement = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression baseGet = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetByID", new CodeArgumentReferenceExpression("id"));
-			returnGetStatement.Expression= baseGet;
-			getMethod.Statements.Add(returnGetStatement);
-			classObj.Members.Add(getMethod);
-
-			CodeMemberMethod getAllMethod = new CodeMemberMethod();
-			getAllMethod.Name = "GetAll";
-			getAllMethod.Attributes = MemberAttributes.Public;
-			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
-			getAllMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-			CodeMethodReturnStatement returnGetAllStatement = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression baseGetAll = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetAll");
-			returnGetAllStatement.Expression = baseGetAll;
-			getAllMethod.Statements.Add(returnGetAllStatement);
-			classObj.Members.Add(getAllMethod);
+			
+			classObj.Members.Add(GenerateConstructorMethod());
+			classObj.Members.Add(GenerateInsertMethod(table.Name));
+			classObj.Members.Add(GenerateUpdateMethod(table.Name));
+			classObj.Members.Add(GenerateDeleteMethod(table.Name));
+			classObj.Members.Add(GenerateGetMethod(table.Name));
+			classObj.Members.Add(GenerateGetAllMethod(table.Name));
 
 			namespaceObj.Types.Add(classObj);
             compileUnit.Namespaces.Add(namespaceObj);
             tableUnits.Add(table.Name, compileUnit);
         }
+		
+		private CodeConstructor GenerateConstructorMethod()
+		{
+			CodeConstructor constructor = new CodeConstructor();
+			constructor.Attributes = MemberAttributes.Public;
+			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"IConfiguration", $@"configuration"));
+			constructor.Parameters.Add(new CodeParameterDeclarationExpression(typeof(string), $@"connectionStringName = null"));
+			constructor.BaseConstructorArgs.Add(new CodeArgumentReferenceExpression("configuration"));
+			constructor.BaseConstructorArgs.Add(new CodeArgumentReferenceExpression("connectionStringName"));
+			return constructor;
+		}
 
-        public void Build()
+		private CodeMemberMethod GenerateInsertMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Insert";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+
+			CodeMethodReturnStatement returnEmpty = new CodeMethodReturnStatement();
+			returnEmpty.Expression = new CodePrimitiveExpression("");
+
+			CodeMethodInvokeExpression baseInsert = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Insert", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+
+			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
+			baseInsert,
+			new CodeStatement[] { returnEmpty }
+			);
+			method.Statements.Add(isErrorCondition);
+
+			CodeMethodReturnStatement dbError = new CodeMethodReturnStatement();
+			dbError.Expression = new CodePrimitiveExpression("DBAdd");
+			method.Statements.Add(dbError);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Update";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeMethodInvokeExpression baseUpdate = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Update", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			
+			CodeMethodReturnStatement returnEmpty = new CodeMethodReturnStatement();
+			returnEmpty.Expression = new CodePrimitiveExpression("");
+
+			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
+			baseUpdate,
+			new CodeStatement[] { returnEmpty }
+			);
+			method.Statements.Add(isErrorCondition);
+			CodeMethodReturnStatement dbError = new CodeMethodReturnStatement();
+			dbError.Expression = new CodePrimitiveExpression("DBUpdate");
+			method.Statements.Add(dbError);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateDeleteMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Delete";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
+			CodeMethodInvokeExpression baseDelete = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "Delete", new CodeArgumentReferenceExpression("id"));
+
+			CodeMethodReturnStatement returnEmpty = new CodeMethodReturnStatement();
+			returnEmpty.Expression = new CodePrimitiveExpression("");
+
+			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
+			baseDelete,
+			new CodeStatement[] { returnEmpty }
+			);
+			method.Statements.Add(isErrorCondition);
+			CodeMethodReturnStatement dbError = new CodeMethodReturnStatement();
+			dbError.Expression = new CodePrimitiveExpression("DBDelete");
+			method.Statements.Add(dbError);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetByID";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"{tableName}");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseGet = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetByID", new CodeArgumentReferenceExpression("id"));
+			returnStatement.Expression = baseGet;
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetAllMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetAll";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"IEnumerable<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseGetAll = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetAll");
+			returnStatement.Expression = baseGetAll;
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
+		public void Build()
         {
             CodeDomProvider provider = CodeDomProvider.CreateProvider("CSharp");
             CodeGeneratorOptions options = new CodeGeneratorOptions();

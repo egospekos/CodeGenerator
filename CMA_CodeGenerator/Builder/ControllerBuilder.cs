@@ -36,7 +36,7 @@ namespace CMA_CodeGenerator.Builder
 
 			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"{table.Name}Controller");
 			classObj.IsClass = true;
-			classObj.BaseTypes.Add("Controller");
+			classObj.BaseTypes.Add("WebBaseController");
 
 			//service field
 			CodeMemberField serviceInjectionField = new CodeMemberField();
@@ -136,8 +136,8 @@ namespace CMA_CodeGenerator.Builder
 			//addMethod.Statements.Add(modelValidStatement);
 
 			CodeVariableDeclarationStatement dataDeclaration = new CodeVariableDeclarationStatement(
-				"var",
-				"data",
+				typeof(string),
+				"error",
 				new CodeMethodInvokeExpression(serviceReferanceExpression, "Add", paramNewObjRef));
 			addMethod.Statements.Add(dataDeclaration);
 
@@ -165,7 +165,7 @@ namespace CMA_CodeGenerator.Builder
 			addErrorReturnState.Expression = serviceObjFalseCreateExp;
 
 			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			new CodeMethodInvokeExpression(new CodeArgumentReferenceExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
 			new CodeStatement[] { addErrorReturnState }
 			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
 			);
@@ -176,7 +176,7 @@ namespace CMA_CodeGenerator.Builder
 
 			CodeMethodInvokeExpression addReturnExp = new CodeMethodInvokeExpression(
 				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
-				new CodeArgumentReferenceExpression("data")
+				new CodeSnippetExpression("null")
 				);
 			//CodeObjectCreateExpression serviceObjFalseCreateExp =
 			//	new CodeObjectCreateExpression(
@@ -202,8 +202,8 @@ namespace CMA_CodeGenerator.Builder
 			//update body
 			
 			CodeVariableDeclarationStatement updateDataDeclaration = new CodeVariableDeclarationStatement(
-				"var",
-				"data",
+				typeof(string),
+				"error",
 				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{name}Service"), "Update", paramObjRef));
 			updateMethod.Statements.Add(updateDataDeclaration);
 
@@ -215,7 +215,7 @@ namespace CMA_CodeGenerator.Builder
 			addErrorReturnState.Expression = serviceObjFalseCreateExp;
 
 			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			new CodeMethodInvokeExpression(new CodeArgumentReferenceExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
 			new CodeStatement[] { addErrorReturnState }
 			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
 			);
@@ -224,7 +224,7 @@ namespace CMA_CodeGenerator.Builder
 			CodeMethodReturnStatement addReturnState = new CodeMethodReturnStatement();
 			CodeMethodInvokeExpression serviceObjCreateExp = new CodeMethodInvokeExpression(
 				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
-				new CodeArgumentReferenceExpression("data")
+				new CodeSnippetExpression("null")
 				);
 			addReturnState.Expression = serviceObjCreateExp;
 			updateMethod.Statements.Add(addReturnState);
@@ -265,7 +265,7 @@ namespace CMA_CodeGenerator.Builder
 			addErrorReturnState.Expression = serviceObjFalseCreateExp;
 
 			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			new CodeMethodInvokeExpression(new CodeArgumentReferenceExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")),
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")),
 			new CodeStatement[] { addErrorReturnState }
 			);
 			deleteMethod.Statements.Add(errorNullStatement);
@@ -273,7 +273,7 @@ namespace CMA_CodeGenerator.Builder
 			CodeMethodReturnStatement deleteErrorReturnStateSuccess = new CodeMethodReturnStatement();
 			CodeMethodInvokeExpression mvcResponseNoDataSuccess = new CodeMethodInvokeExpression(
 				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
-				new CodeArgumentReferenceExpression("data")
+				new CodeSnippetExpression("null")
 				);
 			deleteErrorReturnStateSuccess.Expression = mvcResponseNoDataSuccess;
 			deleteMethod.Statements.Add(deleteErrorReturnStateSuccess);
@@ -343,7 +343,7 @@ namespace CMA_CodeGenerator.Builder
 
 			CodeMethodReturnStatement getAllDataReturnStatement = new CodeMethodReturnStatement();
 			CodeMethodInvokeExpression mvcResponseSuccessGetAll = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<IEnumerable<{name}>>"), "Success"),
 				new CodeArgumentReferenceExpression("data")
 				);
 			getAllDataReturnStatement.Expression = mvcResponseSuccessGetAll;
