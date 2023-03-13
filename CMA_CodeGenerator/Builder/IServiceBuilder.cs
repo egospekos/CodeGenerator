@@ -35,49 +35,143 @@ namespace CMA_CodeGenerator.Builder
 			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"I{table.Name}Service");
 			classObj.IsInterface = true;
 
-			//public string add(Book obj);
-			CodeMemberMethod addMethod = new CodeMemberMethod();
-			addMethod.Attributes = MemberAttributes.Public;
-			addMethod.Name = "Add";
-			addMethod.ReturnType = new CodeTypeReference(typeof(System.String));
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-			classObj.Members.Add(addMethod);
 
-			//public string Update(Book obj);
-			CodeMemberMethod updateMethod = new CodeMemberMethod();
-			updateMethod.Attributes = MemberAttributes.Public;
-			updateMethod.Name = "Update";
-			updateMethod.ReturnType = new CodeTypeReference(typeof(System.String));
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-			classObj.Members.Add(updateMethod);
-
-			//public string Delete(string id, int userId);
-			CodeMemberMethod deleteMethod = new CodeMemberMethod();
-			deleteMethod.Attributes = MemberAttributes.Public;
-			deleteMethod.Name = "Delete";
-			deleteMethod.ReturnType = new CodeTypeReference(typeof(System.String));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "userId"));
-			classObj.Members.Add(deleteMethod);
-
-			//public Book Get(string id);
-			CodeMemberMethod getMethod = new CodeMemberMethod();
-			getMethod.Attributes = MemberAttributes.Public;
-			getMethod.Name = "Get";
-			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
-			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
-			classObj.Members.Add(getMethod);
-
-			//public IEnumerable<Book> GetAll();
-			CodeMemberMethod getAllMethod = new CodeMemberMethod();
-			getAllMethod.Attributes = MemberAttributes.Public;
-			getAllMethod.Name = "GetAll";
-			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
-			classObj.Members.Add(getAllMethod);
+			classObj.Members.Add(GenerateInsertMethod(table.Name));
+			classObj.Members.Add(GenerateInsertAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateUpdateMethod(table.Name));
+			classObj.Members.Add(GenerateUpdateAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateDeleteMethod());
+			classObj.Members.Add(GenerateDeleteAsyncMethod());
+			classObj.Members.Add(GenerateGetByIDMethod(table.Name));
+			classObj.Members.Add(GenerateGetByIDAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateGetAllMethod(table.Name));
+			classObj.Members.Add(GenerateGetAllAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateInsertListMethod(table.Name));
+			classObj.Members.Add(GenerateInsertListAsyncMethod(table.Name));
 
 			namespaceObj.Types.Add(classObj);
 			compileUnit.Namespaces.Add(namespaceObj);
 			tableUnits.Add(table.Name, compileUnit);
+		}
+
+		private CodeMemberMethod GenerateInsertListAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "InsertListAsync";
+			method.ReturnType = new CodeTypeReference(typeof(int));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"IEnumerable<{tableName}>", $"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertListMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "InsertList";
+			method.ReturnType = new CodeTypeReference(typeof(int));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"IEnumerable<{tableName}>", $"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetAllAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "GetAllAsync";
+			method.ReturnType = new CodeTypeReference($@"IEnumerable<{tableName}>");
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetAllMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "GetAll";
+			method.ReturnType = new CodeTypeReference($@"IEnumerable<{tableName}>");
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetByIDAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "GetByIDAsync";
+			method.ReturnType = new CodeTypeReference($@"{tableName}");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetByIDMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "GetByID";
+			method.ReturnType = new CodeTypeReference($@"{tableName}");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateDeleteAsyncMethod()
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "DeleteAsync";
+			method.ReturnType = new CodeTypeReference(typeof(System.String));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "userId"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateDeleteMethod()
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "Delete";
+			method.ReturnType = new CodeTypeReference(typeof(System.String));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "id"));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), "userId"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "UpdateAsync";
+			method.ReturnType = new CodeTypeReference(typeof(System.String));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "Update";
+			method.ReturnType = new CodeTypeReference(typeof(System.String));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "InsertAsync";
+			method.ReturnType = new CodeTypeReference(typeof(System.String));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "Insert";
+			method.ReturnType = new CodeTypeReference(typeof(System.String));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			return method;
 		}
 
 		public void Build()
