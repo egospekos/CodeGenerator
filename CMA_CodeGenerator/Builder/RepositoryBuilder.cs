@@ -42,10 +42,17 @@ namespace CMA_CodeGenerator.Builder
 			
 			classObj.Members.Add(GenerateConstructorMethod());
 			classObj.Members.Add(GenerateInsertMethod(table.Name));
+			classObj.Members.Add(GenerateInsertAsyncMethod(table.Name));
 			classObj.Members.Add(GenerateUpdateMethod(table.Name));
+			classObj.Members.Add(GenerateUpdateAsyncMethod(table.Name));
 			classObj.Members.Add(GenerateDeleteMethod(table.Name));
-			classObj.Members.Add(GenerateGetMethod(table.Name));
+			classObj.Members.Add(GenerateDeleteAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateGetByIDMethod(table.Name));
+			classObj.Members.Add(GenerateGetByIDAsyncMethod(table.Name));
 			classObj.Members.Add(GenerateGetAllMethod(table.Name));
+			classObj.Members.Add(GenerateGetAllAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateInsertListMethod(table.Name));
+			classObj.Members.Add(GenerateInsertListAsyncMethod(table.Name));
 
 			namespaceObj.Types.Add(classObj);
             compileUnit.Namespaces.Add(namespaceObj);
@@ -88,6 +95,31 @@ namespace CMA_CodeGenerator.Builder
 			return method;
 		}
 
+		private CodeMemberMethod GenerateInsertAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+
+			CodeMethodReturnStatement returnEmpty = new CodeMethodReturnStatement();
+			returnEmpty.Expression = new CodePrimitiveExpression("");
+
+			CodeMethodInvokeExpression baseInsertAsync = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "InsertAsync", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+
+			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
+			baseInsertAsync,
+			new CodeStatement[] { returnEmpty }
+			);
+			method.Statements.Add(isErrorCondition);
+
+			CodeMethodReturnStatement dbError = new CodeMethodReturnStatement();
+			dbError.Expression = new CodePrimitiveExpression("DBAdd");
+			method.Statements.Add(dbError);
+			return method;
+		}
+
 		private CodeMemberMethod GenerateUpdateMethod(string tableName)
 		{
 			CodeMemberMethod method = new CodeMemberMethod();
@@ -102,6 +134,29 @@ namespace CMA_CodeGenerator.Builder
 
 			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
 			baseUpdate,
+			new CodeStatement[] { returnEmpty }
+			);
+			method.Statements.Add(isErrorCondition);
+			CodeMethodReturnStatement dbError = new CodeMethodReturnStatement();
+			dbError.Expression = new CodePrimitiveExpression("DBUpdate");
+			method.Statements.Add(dbError);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "UpdateAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeMethodInvokeExpression baseUpdateAsync = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "UpdateAsync", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+
+			CodeMethodReturnStatement returnEmpty = new CodeMethodReturnStatement();
+			returnEmpty.Expression = new CodePrimitiveExpression("");
+
+			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
+			baseUpdateAsync,
 			new CodeStatement[] { returnEmpty }
 			);
 			method.Statements.Add(isErrorCondition);
@@ -135,7 +190,31 @@ namespace CMA_CodeGenerator.Builder
 			return method;
 		}
 
-		private CodeMemberMethod GenerateGetMethod(string tableName)
+		private CodeMemberMethod GenerateDeleteAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "DeleteAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
+			CodeMethodInvokeExpression baseDeleteAsync = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "DeleteAsync", new CodeArgumentReferenceExpression("id"));
+
+			CodeMethodReturnStatement returnEmpty = new CodeMethodReturnStatement();
+			returnEmpty.Expression = new CodePrimitiveExpression("");
+
+			CodeConditionStatement isErrorCondition = new CodeConditionStatement(
+			baseDeleteAsync,
+			new CodeStatement[] { returnEmpty }
+			);
+			method.Statements.Add(isErrorCondition);
+			CodeMethodReturnStatement dbError = new CodeMethodReturnStatement();
+			dbError.Expression = new CodePrimitiveExpression("DBDelete");
+			method.Statements.Add(dbError);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetByIDMethod(string tableName)
 		{
 			CodeMemberMethod method = new CodeMemberMethod();
 			method.Name = "GetByID";
@@ -150,6 +229,21 @@ namespace CMA_CodeGenerator.Builder
 			return method;
 		}
 
+		private CodeMemberMethod GenerateGetByIDAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetByIDAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"{tableName}");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseGetAsync = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetByIDAsync", new CodeArgumentReferenceExpression("id"));
+			returnStatement.Expression = baseGetAsync;
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
 		private CodeMemberMethod GenerateGetAllMethod(string tableName)
 		{
 			CodeMemberMethod method = new CodeMemberMethod();
@@ -160,6 +254,48 @@ namespace CMA_CodeGenerator.Builder
 			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
 			CodeMethodInvokeExpression baseGetAll = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetAll");
 			returnStatement.Expression = baseGetAll;
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetAllAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetAllAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"IEnumerable<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseGetAllAsync = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "GetAllAsync");
+			returnStatement.Expression = baseGetAllAsync;
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertListMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertList";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(int));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"IEnumerable<{tableName}>", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseInsertList = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "InsertList", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			returnStatement.Expression = baseInsertList;
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertListAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertListAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(int));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"IEnumerable<{tableName}>", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression baseInsertListAsync = new CodeMethodInvokeExpression(new CodeBaseReferenceExpression(), "InsertListAsync", new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			returnStatement.Expression = baseInsertListAsync;
 			method.Statements.Add(returnStatement);
 			return method;
 		}
