@@ -49,94 +49,240 @@ namespace CMA_CodeGenerator.Builder
 			serviceInterfaceInjection.Type = new CodeTypeReference(@$"I{table.Name}Repository");
 			classObj.Members.Add(serviceInterfaceInjection);
 
-			CodeConstructor constructor = new CodeConstructor();
-			constructor.Attributes = MemberAttributes.Public;
-			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"I{table.Name}Repository", $@"{table.Name}Repository"));
-
-			constructor.Statements.Add(new CodeAssignStatement(
-					new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
-					, new CodeArgumentReferenceExpression($@"{table.Name}Repository"))
-				);
-			classObj.Members.Add(constructor);
-
-
-			CodeMemberMethod addMethod = new CodeMemberMethod();
-			addMethod.Name = "Add";
-			addMethod.Attributes = MemberAttributes.Public;
-			addMethod.ReturnType = new CodeTypeReference(typeof(string));
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-			CodeMethodReturnStatement addReturnStatement = new CodeMethodReturnStatement();
-			addReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
-				, "Add"
-				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}")
-			);
-			addMethod.Statements.Add(addReturnStatement);
-			classObj.Members.Add(addMethod);
-
-			CodeMemberMethod updateMethod = new CodeMemberMethod();
-			updateMethod.Name = "Update";
-			updateMethod.Attributes = MemberAttributes.Public;
-			updateMethod.ReturnType = new CodeTypeReference(typeof(string));
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{table.Name}", $@"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}"));
-			CodeMethodReturnStatement updateReturnStatement = new CodeMethodReturnStatement();
-			updateReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
-				, "Update"
-				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(table.Name)}")
-			);
-			updateMethod.Statements.Add(updateReturnStatement);
-			classObj.Members.Add(updateMethod);
-
-
-
-
-			CodeMemberMethod deleteMethod = new CodeMemberMethod();
-			deleteMethod.Name = "Delete";
-			deleteMethod.Attributes = MemberAttributes.Public;
-			deleteMethod.ReturnType = new CodeTypeReference(typeof(string));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
-			CodeMethodReturnStatement deleteReturnStatement = new CodeMethodReturnStatement();
-			deleteReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
-				, "Delete"
-				, new CodeArgumentReferenceExpression("id")
-				, new CodeArgumentReferenceExpression("userId")
-			);
-			deleteMethod.Statements.Add(deleteReturnStatement);
-			classObj.Members.Add(deleteMethod);
-
-			CodeMemberMethod getMethod = new CodeMemberMethod();
-			getMethod.Name = "Get";
-			getMethod.Attributes = MemberAttributes.Public;
-			getMethod.ReturnType = new CodeTypeReference($@"{table.Name}");
-			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-			CodeMethodReturnStatement getReturnStatement = new CodeMethodReturnStatement();
-			getReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
-				, "Get"
-				, new CodeArgumentReferenceExpression("id")
-			);
-			getMethod.Statements.Add(getReturnStatement);
-			classObj.Members.Add(getMethod);
-
-			CodeMemberMethod getAllMethod = new CodeMemberMethod();
-			getAllMethod.Name = "GetAll";
-			getAllMethod.Attributes = MemberAttributes.Public;
-			getAllMethod.ReturnType = new CodeTypeReference($@"IEnumerable<{table.Name}>");
-			CodeMethodReturnStatement getAllReturnStatement = new CodeMethodReturnStatement();
-			getAllReturnStatement.Expression = new CodeMethodInvokeExpression(
-				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(table.Name)}Repository")
-				, "GetAll"
-			);
-			getAllMethod.Statements.Add(getAllReturnStatement);
-			classObj.Members.Add(getAllMethod);
-
+			classObj.Members.Add(GenerateConstructorMethod(table.Name));
+			classObj.Members.Add(GenerateInsertMethod(table.Name));
+			classObj.Members.Add(GenerateInsertAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateUpdateMethod(table.Name));
+			classObj.Members.Add(GenerateUpdateAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateDeleteMethod(table.Name));
+			classObj.Members.Add(GenerateDeleteAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateGetByIDMethod(table.Name));
+			classObj.Members.Add(GenerateGetByIDAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateGetAllMethod(table.Name));
+			classObj.Members.Add(GenerateGetAllAsyncMethod(table.Name));
+			classObj.Members.Add(GenerateInsertListMethod(table.Name));
+			classObj.Members.Add(GenerateInsertListAsyncMethod(table.Name));
 
 			namespaceObj.Types.Add(classObj);
 			compileUnit.Namespaces.Add(namespaceObj);
 			tableUnits.Add(table.Name, compileUnit);
+		}
+
+		private CodeMemberMethod GenerateInsertListAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertListAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"IEnumerable<{tableName}>", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}RepositoryList")
+				, "InsertListAsync"
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertListMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertList";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"IEnumerable<{tableName}>", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}RepositoryList")
+				, "InsertList"
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}List")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetAllAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetAllAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"IEnumerable<{tableName}>");
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "GetAllAsync"
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetAllMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetAll";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"IEnumerable<{tableName}>");
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "GetAll"
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetByIDAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetByIDAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"{tableName}");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "GetByIDAsync"
+				, new CodeArgumentReferenceExpression("id")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateGetByIDMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetByID";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"{tableName}");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "GetByID"
+				, new CodeArgumentReferenceExpression("id")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateDeleteAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "DeleteAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "DeleteAsync"
+				, new CodeArgumentReferenceExpression("id")
+				, new CodeArgumentReferenceExpression("userId")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateDeleteMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Delete";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"userId"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "Delete"
+				, new CodeArgumentReferenceExpression("id")
+				, new CodeArgumentReferenceExpression("userId")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "UpdateAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "UpdateAsync"
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Update";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "Update"
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertAsyncMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "InsertAsync"
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertMethod(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Insert";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference(typeof(string));
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			returnState.Expression = new CodeMethodInvokeExpression(
+				new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+				, "Insert"
+				, new CodeArgumentReferenceExpression($"{TypeConvertHelper.FirstCharToLowerCase(tableName)}")
+			);
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeConstructor GenerateConstructorMethod(string tableName)
+		{
+			CodeConstructor constructor = new CodeConstructor();
+			constructor.Attributes = MemberAttributes.Public;
+			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"I{tableName}Repository", $@"{tableName}Repository"));
+
+			constructor.Statements.Add(new CodeAssignStatement(
+					new CodeFieldReferenceExpression(null, $@"_{TypeConvertHelper.FirstCharToLowerCase(tableName)}Repository")
+					, new CodeArgumentReferenceExpression($@"{tableName}Repository"))
+				);
+			return constructor;
 		}
 
 		public void Build()
