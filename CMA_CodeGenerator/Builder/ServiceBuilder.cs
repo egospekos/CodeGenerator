@@ -1,15 +1,9 @@
-﻿using System;
-using System.CodeDom;
+﻿using System.CodeDom;
 using System.CodeDom.Compiler;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace CMA_CodeGenerator.Builder
 {
-	public class ServiceBuilder
+	public class ServiceBuilder: IStructuralBuilder
 	{
 		Dictionary<string, CodeCompileUnit> tableUnits;
 		string folderPath;
@@ -24,19 +18,12 @@ namespace CMA_CodeGenerator.Builder
 			CodeCompileUnit compileUnit = new CodeCompileUnit();
 
 			CodeNamespace namespaceObj = new CodeNamespace("CMA.Business");
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Dao"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Dao.Authorization"));
+
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Business.Abstract"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Business.Base"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Dao.Abstract"));
 			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity.Identity"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity.Web"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("Microsoft.AspNetCore.Identity"));
 			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Linq"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Security.Claims"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Security.Principal"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Text"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Threading.Tasks"));
 
 			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"{table.Name}Service");
 			classObj.IsClass = true;

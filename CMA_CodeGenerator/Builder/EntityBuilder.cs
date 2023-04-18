@@ -1,16 +1,11 @@
-﻿using System;
-using System.CodeDom;
+﻿using System.CodeDom;
 using System.CodeDom.Compiler;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CMA_CodeGenerator.Builder
 {
-    public class EntityBuilder
-    {
+    public class EntityBuilder: IStructuralBuilder
+	{
         Dictionary<string,CodeCompileUnit> tableUnits;
         string folderPath;
         public EntityBuilder(string path)
@@ -25,16 +20,13 @@ namespace CMA_CodeGenerator.Builder
             CodeCompileUnit compileUnit = new CodeCompileUnit();
 
             CodeNamespace namespaceObj = new CodeNamespace("CMA.Entity");
-            namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Entity.Base"));
+
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Entity.Base"));
             namespaceObj.Imports.Add(new CodeNamespaceImport("System"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Linq"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Text"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Threading.Tasks"));
 
             CodeTypeDeclaration classObj = new CodeTypeDeclaration(table.Name);
             classObj.IsClass = true;
-            classObj.BaseTypes.Add("IEntity");
+            classObj.BaseTypes.Add("BaseEntity");
             classObj.TypeAttributes = TypeAttributes.Public;
             foreach (var column in table.Columns)
             {

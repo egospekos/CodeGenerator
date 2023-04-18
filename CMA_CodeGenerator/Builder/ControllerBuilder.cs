@@ -1,18 +1,9 @@
-﻿using System;
-using System.CodeDom;
+﻿using System.CodeDom;
 using System.CodeDom.Compiler;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Runtime.Intrinsics.X86;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml.Linq;
-using System.Xml.Serialization;
 
 namespace CMA_CodeGenerator.Builder
 {
-	public class ControllerBuilder
+	public class ControllerBuilder: IStructuralBuilder
 	{
 		Dictionary<string, CodeCompileUnit> tableUnits;
 		string folderPath;
@@ -27,11 +18,10 @@ namespace CMA_CodeGenerator.Builder
 			CodeCompileUnit compileUnit = new CodeCompileUnit();
 
 			CodeNamespace namespaceObj = new CodeNamespace("CMA.Web.Controllers");
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Business"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Business.Abstract"));
 			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Entity"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity.Authorization"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Web.Models"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("Microsoft.AspNetCore.Identity"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Web.Controller"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity"));
 			namespaceObj.Imports.Add(new CodeNamespaceImport("Microsoft.AspNetCore.Mvc"));
 
 			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"{table.Name}Controller");
@@ -45,42 +35,21 @@ namespace CMA_CodeGenerator.Builder
 			serviceInjectionField.Type = new CodeTypeReference(@$"I{table.Name}Service");
 			classObj.Members.Add(serviceInjectionField);
 
-			// CTOR
-			CodeConstructor constructor = new CodeConstructor();
-			constructor.Attributes = MemberAttributes.Public;
-			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"I{table.Name}Service", $@"{table.Name}Service"));
-
-
-			CodeFieldReferenceExpression thisServiceReferance = new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{table.Name}Service");
-			constructor.Statements.Add(new CodeAssignStatement(
-					thisServiceReferance
-					, new CodeArgumentReferenceExpression($@"{table.Name}Service"))
-				);
-			classObj.Members.Add(constructor);
-
-
-			// index
-			CodeMemberMethod indexMethod = new CodeMemberMethod();
-			indexMethod.Attributes = MemberAttributes.Public;
-			indexMethod.Name = "Index";
-			indexMethod.ReturnType = new CodeTypeReference("IActionResult");
-			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
-			returnStatement.Expression = new CodeMethodInvokeExpression(null,"View");
-			indexMethod.Statements.Add(returnStatement);
-			classObj.Members.Add(indexMethod);
-
-			// CRUD ortak alanlar
-			CodeTypeReference mvcResponseType = new CodeTypeReference($@"MVCResponse<{table.Name}>");
-			CodeAttributeDeclaration postAttr = new CodeAttributeDeclaration(new CodeTypeReference("HttpPost"));
-			MemberAttributes methodAttributes =  MemberAttributes.Public;
-			CodeFieldReferenceExpression serviceReferanceExpression = new CodeFieldReferenceExpression(null, $@"_{table.Name}Service");
 			// ADD ACTION
-			classObj.Members.Add(GenerateAddAction(table.Name));
+			classObj.Members.Add(GenerateConstructorAction(table.Name));
+			classObj.Members.Add(GenerateIndexAction());
+			classObj.Members.Add(GenerateInsertAction(table.Name));
+			classObj.Members.Add(GenerateInsertAsyncAction(table.Name));
 			classObj.Members.Add(GenerateUpdateAction(table.Name));
+			classObj.Members.Add(GenerateUpdateAsyncAction(table.Name));
 			classObj.Members.Add(GenerateDeleteAction(table.Name));
-			classObj.Members.Add(GenerateGetAction(table.Name));
+			classObj.Members.Add(GenerateDeleteAsyncAction(table.Name));
+			classObj.Members.Add(GenerateGetByIDAction(table.Name));
+			classObj.Members.Add(GenerateGetByIDAsyncAction(table.Name));
 			classObj.Members.Add(GenerateGetAllAction(table.Name));
-
+			classObj.Members.Add(GenerateGetAllAsyncAction(table.Name));
+			classObj.Members.Add(GenerateInsertListAction(table.Name));
+			classObj.Members.Add(GenerateInsertListAsyncAction(table.Name));
 
 
 			namespaceObj.Types.Add(classObj);
@@ -88,267 +57,421 @@ namespace CMA_CodeGenerator.Builder
 			tableUnits.Add(table.Name, compileUnit);
 		}
 
-		public CodeMemberMethod GenerateAddAction(string name)
+		private CodeMemberMethod GenerateInsertListAsyncAction(string tableName)
 		{
-			CodeTypeReference mvcResponseType = new CodeTypeReference($@"MVCResponse<{name}>");
-			CodeAttributeDeclaration postAttr = new CodeAttributeDeclaration(new CodeTypeReference("HttpPost"));
-			MemberAttributes methodAttributes = MemberAttributes.Public;
-			CodeFieldReferenceExpression serviceReferanceExpression = new CodeFieldReferenceExpression(null, $@"_{name}Service");
-
-
-
-
-
-
-			CodeMemberMethod addMethod = new CodeMemberMethod();
-
-			addMethod.Name = "Add";
-			addMethod.Attributes = MemberAttributes.Public;
-			addMethod.CustomAttributes.Add(new CodeAttributeDeclaration(new CodeTypeReference("HttpPost")));
-			addMethod.ReturnType = new CodeTypeReference($@"MVCResponse<{name}>");
-			addMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{name}", $@"{TypeConvertHelper.FirstCharToLowerCase(name)}"));
-			CodeFieldReferenceExpression paramNewObjRef = new CodeFieldReferenceExpression(null, $@"{TypeConvertHelper.FirstCharToLowerCase(name)}");
-			// add body
-
-			//CodeVariableDeclarationStatement addErrorDeclaration = new CodeVariableDeclarationStatement(
-			//	typeof(string),
-			//	"error",
-			//	new CodeMethodInvokeExpression(null, "string.Join"
-			//	, new CodePrimitiveExpression(";")
-			//	, new CodeMethodReferenceExpression(null, "ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage)")
-			//	));
-
-			//CodeMethodReturnStatement addErrorReturnState = new CodeMethodReturnStatement();
-			//CodeObjectCreateExpression serviceObjFalseCreateExp =
-			//	new CodeObjectCreateExpression(
-			//		new CodeTypeReference($@"MVCResponse<{name}>"),
-			//		new CodePrimitiveExpression(false),
-			//		new CodePrimitiveExpression(null),
-			//		new CodeFieldReferenceExpression(null, "error")
-			//	);
-			//addErrorReturnState.Expression = serviceObjFalseCreateExp;
-
-			//CodeConditionStatement modelValidStatement = new CodeConditionStatement(
-			//new CodeVariableReferenceExpression("!ModelState.IsValid"),
-			//new CodeStatement[] { addErrorDeclaration, addErrorReturnState }
-			////new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
-			//);
-			//addMethod.Statements.Add(modelValidStatement);
-
-			CodeVariableDeclarationStatement dataDeclaration = new CodeVariableDeclarationStatement(
-				typeof(string),
-				"error",
-				new CodeMethodInvokeExpression(serviceReferanceExpression, "Add", paramNewObjRef));
-			addMethod.Statements.Add(dataDeclaration);
-
-			//CodeMethodReturnStatement addErrorReturnState = new CodeMethodReturnStatement();
-			//CodeObjectCreateExpression serviceObjFalseCreateExp =
-			//	new CodeObjectCreateExpression(
-			//		new CodeTypeReference($@"MVCResponse<{name}>"),
-			//		new CodePrimitiveExpression(false),
-			//		new CodePrimitiveExpression(null),
-			//		new CodeFieldReferenceExpression(null, "error")
-			//	);
-			//addErrorReturnState.Expression = serviceObjFalseCreateExp;
-
-			CodeMethodReturnStatement addErrorReturnState = new CodeMethodReturnStatement();
-
-			CodeMethodInvokeExpression serviceObjFalseCreateExp = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"),"Fail"),
-				new CodeArgumentReferenceExpression("error")
-				);
-			//CodeObjectCreateExpression serviceObjFalseCreateExp =
-			//	new CodeObjectCreateExpression(
-			//		new CodeTypeReference($@"MVCResponse<{name}>.Fail"),
-			//		new CodeArgumentReferenceExpression("error")
-			//	);
-			addErrorReturnState.Expression = serviceObjFalseCreateExp;
-
-			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
-			new CodeStatement[] { addErrorReturnState }
-			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
-			);
-			addMethod.Statements.Add(errorNullStatement);
-
-
-			CodeMethodReturnStatement addSuccessReturnState = new CodeMethodReturnStatement();
-
-			CodeMethodInvokeExpression addReturnExp = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
-				new CodeSnippetExpression("null")
-				);
-			//CodeObjectCreateExpression serviceObjFalseCreateExp =
-			//	new CodeObjectCreateExpression(
-			//		new CodeTypeReference($@"MVCResponse<{name}>.Fail"),
-			//		new CodeArgumentReferenceExpression("error")
-			//	);
-			addSuccessReturnState.Expression = addReturnExp;
-
-			addMethod.Statements.Add(addSuccessReturnState);
-			return addMethod;
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertListAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			return method;
 		}
 
-		public CodeMemberMethod GenerateUpdateAction(string name)
+		private CodeMemberMethod GenerateInsertListAction(string tableName)
 		{
-			CodeMemberMethod updateMethod = new CodeMemberMethod();
-			//// UPDATE ACTION
-			updateMethod.Name = "Update";
-			updateMethod.Attributes = MemberAttributes.Public;
-			updateMethod.CustomAttributes.Add(new CodeAttributeDeclaration(new CodeTypeReference("HttpPost")));
-			updateMethod.ReturnType = new CodeTypeReference($@"MVCResponse<{name}>");
-			updateMethod.Parameters.Add(new CodeParameterDeclarationExpression($@"{name}", $@"{TypeConvertHelper.FirstCharToLowerCase(name)}"));
-			CodeFieldReferenceExpression paramObjRef = new CodeFieldReferenceExpression(null, $@"{TypeConvertHelper.FirstCharToLowerCase(name)}");
-			//update body
-			
-			CodeVariableDeclarationStatement updateDataDeclaration = new CodeVariableDeclarationStatement(
-				typeof(string),
-				"error",
-				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{name}Service"), "Update", paramObjRef));
-			updateMethod.Statements.Add(updateDataDeclaration);
-
-			CodeMethodReturnStatement addErrorReturnState = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression serviceObjFalseCreateExp = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Fail"),
-				new CodeArgumentReferenceExpression("error")
-				);
-			addErrorReturnState.Expression = serviceObjFalseCreateExp;
-
-			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
-			new CodeStatement[] { addErrorReturnState }
-			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
-			);
-			updateMethod.Statements.Add(errorNullStatement);
-
-			CodeMethodReturnStatement addReturnState = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression serviceObjCreateExp = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
-				new CodeSnippetExpression("null")
-				);
-			addReturnState.Expression = serviceObjCreateExp;
-			updateMethod.Statements.Add(addReturnState);
-			return updateMethod;
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "InsertList";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			return method;
 		}
 
-		public CodeMemberMethod GenerateDeleteAction(string name)
+		private CodeMemberMethod GenerateGetAllAsyncAction(string tableName)
 		{
-			// DELETE ACTION	
-			CodeMemberMethod deleteMethod = new CodeMemberMethod();
-			deleteMethod.Name = "Delete";
-			deleteMethod.Attributes = MemberAttributes.Public;
-			deleteMethod.ReturnType = new CodeTypeReference($@"MVCResponse<{name}>");
-			deleteMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-			//delete body
-			CodeVariableDeclarationStatement deleteDataDeclaration = new CodeVariableDeclarationStatement(
-					typeof(string),
-					"error",
-					new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{name}Service"), "Delete"
-					, new CodeArgumentReferenceExpression("id")
-					, new CodeMethodInvokeExpression(null, "GetUserId")
-				)
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetAllAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<IEnumerable<{tableName}>>");
+
+			CodeVariableDeclarationStatement dataDeclarationGetAll = new CodeVariableDeclarationStatement(
+				"var",
+				"data",
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "GetAllAsync")
 			);
-			deleteMethod.Statements.Add(deleteDataDeclaration);
+			method.Statements.Add(dataDeclarationGetAll);
 
-			CodeMethodReturnStatement deleteErrorReturnStateFailed = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression mvcResponseNoDataFailed = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Fail"),
-				new CodeArgumentReferenceExpression("error")
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression responseSuccess = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<IEnumerable<{tableName}>>"), "Success"),
+				new CodeArgumentReferenceExpression("data")
 				);
-			deleteErrorReturnStateFailed.Expression = mvcResponseNoDataFailed;
-
-			CodeMethodReturnStatement addErrorReturnState = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression serviceObjFalseCreateExp = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Fail"),
-				new CodeArgumentReferenceExpression("error")
-				);
-			addErrorReturnState.Expression = serviceObjFalseCreateExp;
-
-			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")),
-			new CodeStatement[] { addErrorReturnState }
-			);
-			deleteMethod.Statements.Add(errorNullStatement);
-
-			CodeMethodReturnStatement deleteErrorReturnStateSuccess = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression mvcResponseNoDataSuccess = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
-				new CodeSnippetExpression("null")
-				);
-			deleteErrorReturnStateSuccess.Expression = mvcResponseNoDataSuccess;
-			deleteMethod.Statements.Add(deleteErrorReturnStateSuccess);
-			return deleteMethod;
+			returnState.Expression = responseSuccess;
+			method.Statements.Add(returnState);
+			return method;
 		}
 
-		public CodeMemberMethod GenerateGetAction(string name)
+		private CodeMemberMethod GenerateGetByIDAsyncAction(string tableName)
 		{
-			// GET ACTION	
-			CodeMemberMethod getMethod = new CodeMemberMethod();
-			getMethod.Name = "Get";
-			getMethod.Attributes = MemberAttributes.Public;
-			getMethod.ReturnType = new CodeTypeReference($@"MVCResponse<{name}>");
-			getMethod.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
-
-			//get body
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetByIDAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
 
 			CodeVariableDeclarationStatement dataDeclarationGet = new CodeVariableDeclarationStatement(
 				"var",
 				"data",
-				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{name}Service"), "Get", new CodeArgumentReferenceExpression("id")
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "GetByIDAsync", new CodeArgumentReferenceExpression("id")
 			));
-			getMethod.Statements.Add(dataDeclarationGet);
+			method.Statements.Add(dataDeclarationGet);
 
-
-			// *********** null kontrolü olacak mı ?
-			//CodeMethodReturnStatement addErrorReturnState = new CodeMethodReturnStatement();
-			//CodeMethodInvokeExpression serviceObjFalseCreateExp = new CodeMethodInvokeExpression(
-			//	new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Fail"),
-			//	new CodeArgumentReferenceExpression("error")
-			//	);
-			//addErrorReturnState.Expression = serviceObjFalseCreateExp;
-
-
-			//CodeConditionStatement errorNullStatement = new CodeConditionStatement(
-			//new CodeArgumentReferenceExpression("data is null"),
-			//new CodeStatement[] { addErrorReturnState }
-			//);
-			//getMethod.Statements.Add(errorNullStatement);
-			//*******************
-
-			CodeMethodReturnStatement getDataReturnStatement = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression mvcResponseWithDataSuccess = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{name}>"), "Success"),
+			CodeMethodReturnStatement returnData = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression responseSuccess = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
 				new CodeArgumentReferenceExpression("data")
 				);
-			getDataReturnStatement.Expression = mvcResponseWithDataSuccess;
-			getMethod.Statements.Add(getDataReturnStatement);
-			return getMethod;
+			returnData.Expression = responseSuccess;
+			method.Statements.Add(returnData);
+			return method;
 		}
 
-		public CodeMemberMethod GenerateGetAllAction(string name)
+		private CodeMemberMethod GenerateDeleteAsyncAction(string tableName)
 		{
-			// GETALL ACTION	
-			CodeMemberMethod getAllMethod = new CodeMemberMethod();
-			getAllMethod.Name = "GetAll";
-			getAllMethod.Attributes = MemberAttributes.Public;
-			getAllMethod.ReturnType = new CodeTypeReference($@"MVCResponse<IEnumerable<{name}>>");
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "DeleteAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			CodeVariableDeclarationStatement dataDeclaration = new CodeVariableDeclarationStatement(
+					typeof(string),
+					"error",
+					new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "DeleteAsync"
+					, new CodeArgumentReferenceExpression("id")
+					, new CodeMethodInvokeExpression(null, "GetUserId")
+				)
+			);
+			method.Statements.Add(dataDeclaration);
 
-			// get all body
+			CodeMethodReturnStatement deleteErrorReturnStateFailed = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression mvcResponseNoDataFailed = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+			deleteErrorReturnStateFailed.Expression = mvcResponseNoDataFailed;
+
+			CodeMethodReturnStatement returnError = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression serviceObjFalseCreateExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+			returnError.Expression = serviceObjFalseCreateExp;
+
+			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")),
+			new CodeStatement[] { returnError }
+			);
+			method.Statements.Add(errorNullStatement);
+
+			CodeMethodReturnStatement returnSuccess = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression mvcSuccess = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeSnippetExpression("null")
+				);
+			returnSuccess.Expression = mvcSuccess;
+			method.Statements.Add(returnSuccess);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateUpdateAsyncAction(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "UpdateAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.CustomAttributes.Add(new CodeAttributeDeclaration(new CodeTypeReference("HttpPost")));
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeFieldReferenceExpression paramObjRef = new CodeFieldReferenceExpression(null, $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}");
+
+			CodeVariableDeclarationStatement updateDataDeclaration = new CodeVariableDeclarationStatement(
+				typeof(string),
+				"error",
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "UpdateAsync", paramObjRef));
+			method.Statements.Add(updateDataDeclaration);
+
+			CodeMethodReturnStatement returnFailState = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression serviceFalseExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+			returnFailState.Expression = serviceFalseExp;
+
+			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
+			new CodeStatement[] { returnFailState }
+			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
+			);
+			method.Statements.Add(errorNullStatement);
+
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression serviceExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeSnippetExpression("null")
+				);
+			returnState.Expression = serviceExp;
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateInsertAsyncAction(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+
+			method.Name = "InsertAsync";
+			method.Attributes = MemberAttributes.Public;
+			method.CustomAttributes.Add(new CodeAttributeDeclaration(new CodeTypeReference("HttpPost")));
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeFieldReferenceExpression paramNewObjRef = new CodeFieldReferenceExpression(null, $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}");
+
+
+			CodeVariableDeclarationStatement dataDeclaration = new CodeVariableDeclarationStatement(
+				typeof(string),
+				"error",
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "InsertAsync", paramNewObjRef));
+			method.Statements.Add(dataDeclaration);
+
+
+			CodeMethodReturnStatement returnFail = new CodeMethodReturnStatement();
+
+			CodeMethodInvokeExpression serviceExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+
+			returnFail.Expression = serviceExp;
+
+			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
+			new CodeStatement[] { returnFail }
+			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
+			);
+			method.Statements.Add(errorNullStatement);
+
+
+			CodeMethodReturnStatement returnSuccess = new CodeMethodReturnStatement();
+
+			CodeMethodInvokeExpression returnExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeSnippetExpression("null")
+				);
+
+			returnSuccess.Expression = returnExp;
+
+			method.Statements.Add(returnSuccess);
+			return method;
+		}
+
+		private CodeMemberMethod GenerateIndexAction()
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Attributes = MemberAttributes.Public;
+			method.Name = "Index";
+			method.ReturnType = new CodeTypeReference("IActionResult");
+			CodeMethodReturnStatement returnStatement = new CodeMethodReturnStatement();
+			returnStatement.Expression = new CodeMethodInvokeExpression(null, "View");
+			method.Statements.Add(returnStatement);
+			return method;
+		}
+
+		private CodeConstructor GenerateConstructorAction(string tableName)
+		{
+			CodeConstructor constructor = new CodeConstructor();
+			constructor.Attributes = MemberAttributes.Public;
+			constructor.Parameters.Add(new CodeParameterDeclarationExpression($@"I{tableName}Service", $@"{tableName}Service"));
+
+
+			CodeFieldReferenceExpression thisServiceReferance = new CodeFieldReferenceExpression(new CodeThisReferenceExpression(), $@"_{tableName}Service");
+			constructor.Statements.Add(new CodeAssignStatement(
+					thisServiceReferance
+					, new CodeArgumentReferenceExpression($@"{tableName}Service"))
+				);
+			return constructor;
+		}
+
+		public CodeMemberMethod GenerateInsertAction(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+
+			method.Name = "Insert";
+			method.Attributes = MemberAttributes.Public;
+			method.CustomAttributes.Add(new CodeAttributeDeclaration(new CodeTypeReference("HttpPost")));
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeFieldReferenceExpression paramNewObjRef = new CodeFieldReferenceExpression(null, $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}");
+			
+
+			CodeVariableDeclarationStatement dataDeclaration = new CodeVariableDeclarationStatement(
+				typeof(string),
+				"error",
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "Insert", paramNewObjRef));
+			method.Statements.Add(dataDeclaration);
+
+
+			CodeMethodReturnStatement returnFail = new CodeMethodReturnStatement();
+
+			CodeMethodInvokeExpression serviceExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"),"Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+
+			returnFail.Expression = serviceExp;
+
+			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
+			new CodeStatement[] { returnFail }
+			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
+			);
+			method.Statements.Add(errorNullStatement);
+
+
+			CodeMethodReturnStatement returnSuccess = new CodeMethodReturnStatement();
+
+			CodeMethodInvokeExpression returnExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeSnippetExpression("null")
+				);
+
+			returnSuccess.Expression = returnExp;
+
+			method.Statements.Add(returnSuccess);
+			return method;
+		}
+
+		public CodeMemberMethod GenerateUpdateAction(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Update";
+			method.Attributes = MemberAttributes.Public;
+			method.CustomAttributes.Add(new CodeAttributeDeclaration(new CodeTypeReference("HttpPost")));
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression($@"{tableName}", $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}"));
+			CodeFieldReferenceExpression paramObjRef = new CodeFieldReferenceExpression(null, $@"{TypeConvertHelper.FirstCharToLowerCase(tableName)}");
+		
+			CodeVariableDeclarationStatement updateDataDeclaration = new CodeVariableDeclarationStatement(
+				typeof(string),
+				"error",
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "Update", paramObjRef));
+			method.Statements.Add(updateDataDeclaration);
+
+			CodeMethodReturnStatement returnFailState = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression serviceFalseExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+			returnFailState.Expression = serviceFalseExp;
+
+			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")), // string başına @ekliyor
+			new CodeStatement[] { returnFailState }
+			//new CodeStatement[] { new CodeCommentStatement("Else block. If condition is false, execute these statements.") }
+			);
+			method.Statements.Add(errorNullStatement);
+
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression serviceExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeSnippetExpression("null")
+				);
+			returnState.Expression = serviceExp;
+			method.Statements.Add(returnState);
+			return method;
+		}
+
+		public CodeMemberMethod GenerateDeleteAction(string tableName)
+		{
+			// DELETE ACTION	
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "Delete";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+			//delete body
+			CodeVariableDeclarationStatement dataDeclaration = new CodeVariableDeclarationStatement(
+					typeof(string),
+					"error",
+					new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "Delete"
+					, new CodeArgumentReferenceExpression("id")
+					, new CodeMethodInvokeExpression(null, "GetUserId")
+				)
+			);
+			method.Statements.Add(dataDeclaration);
+
+			CodeMethodReturnStatement deleteErrorReturnStateFailed = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression mvcResponseNoDataFailed = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+			deleteErrorReturnStateFailed.Expression = mvcResponseNoDataFailed;
+
+			CodeMethodReturnStatement returnError = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression serviceObjFalseCreateExp = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Fail"),
+				new CodeArgumentReferenceExpression("error")
+				);
+			returnError.Expression = serviceObjFalseCreateExp;
+
+			CodeConditionStatement errorNullStatement = new CodeConditionStatement(
+			new CodeMethodInvokeExpression(new CodeSnippetExpression("string"), "IsNullOrEmpty", new CodeArgumentReferenceExpression("error")),
+			new CodeStatement[] { returnError }
+			);
+			method.Statements.Add(errorNullStatement);
+
+			CodeMethodReturnStatement returnSuccess = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression mvcSuccess = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeSnippetExpression("null")
+				);
+			returnSuccess.Expression = mvcSuccess;
+			method.Statements.Add(returnSuccess);
+			return method;
+		}
+
+		public CodeMemberMethod GenerateGetByIDAction(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetByID";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<{tableName}>");
+			method.Parameters.Add(new CodeParameterDeclarationExpression(typeof(int), $@"id"));
+
+			CodeVariableDeclarationStatement dataDeclarationGet = new CodeVariableDeclarationStatement(
+				"var",
+				"data",
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "GetByID", new CodeArgumentReferenceExpression("id")
+			));
+			method.Statements.Add(dataDeclarationGet);
+
+			CodeMethodReturnStatement returnData = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression responseSuccess = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<{tableName}>"), "Success"),
+				new CodeArgumentReferenceExpression("data")
+				);
+			returnData.Expression = responseSuccess;
+			method.Statements.Add(returnData);
+			return method;
+		}
+
+		public CodeMemberMethod GenerateGetAllAction(string tableName)
+		{
+			CodeMemberMethod method = new CodeMemberMethod();
+			method.Name = "GetAll";
+			method.Attributes = MemberAttributes.Public;
+			method.ReturnType = new CodeTypeReference($@"MVCResponse<IEnumerable<{tableName}>>");
+
 			CodeVariableDeclarationStatement dataDeclarationGetAll = new CodeVariableDeclarationStatement(
 				"var",
 				"data",
-				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{name}Service"), "GetAll")
+				new CodeMethodInvokeExpression(new CodeFieldReferenceExpression(null, $@"_{tableName}Service"), "GetAll")
 			);
-			getAllMethod.Statements.Add(dataDeclarationGetAll);
+			method.Statements.Add(dataDeclarationGetAll);
 
-			CodeMethodReturnStatement getAllDataReturnStatement = new CodeMethodReturnStatement();
-			CodeMethodInvokeExpression mvcResponseSuccessGetAll = new CodeMethodInvokeExpression(
-				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<IEnumerable<{name}>>"), "Success"),
+			CodeMethodReturnStatement returnState = new CodeMethodReturnStatement();
+			CodeMethodInvokeExpression responseSuccess = new CodeMethodInvokeExpression(
+				new CodeMethodReferenceExpression(new CodeArgumentReferenceExpression($@"MVCResponse<IEnumerable<{tableName}>>"), "Success"),
 				new CodeArgumentReferenceExpression("data")
 				);
-			getAllDataReturnStatement.Expression = mvcResponseSuccessGetAll;
-			getAllMethod.Statements.Add(getAllDataReturnStatement);
-			return getAllMethod;
+			returnState.Expression = responseSuccess;
+			method.Statements.Add(returnState);
+			return method;
 		}
 
 		public void Build()

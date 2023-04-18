@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CMA_CodeGenerator.Builder.ViewBuilders.Abstract;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -8,7 +9,7 @@ using System.Xml.Linq;
 
 namespace CMA_CodeGenerator.Builder.ViewBuilders
 {
-	public class CSSBuilder
+	public class CSSBuilder:ICSSBuilder
 	{
 		string content;
 		List<Element> elements;

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CMA_CodeGenerator.Builder.ViewBuilders.Abstract;
+using System;
 using System.CodeDom;
 using System.CodeDom.Compiler;
 using System.Collections.Generic;
@@ -66,8 +67,8 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
     public class Content
     {
-        public CSSBuilder cssBuilder { get; set; }
-        public HTMLBuilder htmlBuilder { get; set; }
-        public JSBuilder jsBuilder { get; set; }
+        public ICSSBuilder cssBuilder { get; set; }
+        public IHTMLBuilder htmlBuilder { get; set; }
+        public IJSBuilder jsBuilder { get; set; }
     }
 }

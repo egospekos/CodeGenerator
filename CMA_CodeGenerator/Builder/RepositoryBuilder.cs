@@ -1,18 +1,10 @@
-﻿using System;
-using System.CodeDom;
+﻿using System.CodeDom;
 using System.CodeDom.Compiler;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CMA_CodeGenerator.Builder
 {
-    public class RepositoryBuilder
-    {
+    public class RepositoryBuilder: IStructuralBuilder
+	{
         Dictionary<string, CodeCompileUnit> tableUnits;
         string folderPath;
         public RepositoryBuilder(string path)
@@ -25,14 +17,12 @@ namespace CMA_CodeGenerator.Builder
             CodeCompileUnit compileUnit = new CodeCompileUnit();
 
             CodeNamespace namespaceObj = new CodeNamespace("CMA.Dao");
-            namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Dao.Base"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("Microsoft.Extensions.Configuration"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Linq"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Text"));
-            namespaceObj.Imports.Add(new CodeNamespaceImport("System.Threading.Tasks"));
+
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Core.Dao.Base"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Dao.Abstract"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("Microsoft.Extensions.Configuration"));
+			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
 
             CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"{table.Name}Repository");
             classObj.IsClass = true;

@@ -1,14 +1,9 @@
-﻿using System;
-using System.CodeDom;
+﻿using System.CodeDom;
 using System.CodeDom.Compiler;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CMA_CodeGenerator.Builder
 {
-	public class IRepositoryBuilder
+	public class IRepositoryBuilder: IStructuralBuilder
 	{
 		Dictionary<string, CodeCompileUnit> tableUnits;
 		string folderPath;
@@ -22,12 +17,10 @@ namespace CMA_CodeGenerator.Builder
 		{
 			CodeCompileUnit compileUnit = new CodeCompileUnit();
 
-			CodeNamespace namespaceObj = new CodeNamespace("CMA.Dao");
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System"));
+			CodeNamespace namespaceObj = new CodeNamespace("CMA.Dao.Abstract");
+
+			namespaceObj.Imports.Add(new CodeNamespaceImport("CMA.Entity"));
 			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Collections.Generic"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Linq"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Text"));
-			namespaceObj.Imports.Add(new CodeNamespaceImport("System.Threading.Tasks"));
 
 			CodeTypeDeclaration classObj = new CodeTypeDeclaration($@"I{table.Name}Repository");
 			classObj.IsInterface = true;

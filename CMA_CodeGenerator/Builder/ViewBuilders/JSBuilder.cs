@@ -1,4 +1,5 @@
-﻿using Microsoft.Build.Framework;
+﻿using CMA_CodeGenerator.Builder.ViewBuilders.Abstract;
+using Microsoft.Build.Framework;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 namespace CMA_CodeGenerator.Builder.ViewBuilders
 {
 	// DON'T FORMAT THE PAGE
-	public class JSBuilder
+	public class JSBuilder:IJSBuilder
 	{
 		string content;
 		DatabaseTable table;
@@ -19,11 +20,15 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			content = "";
 			content +=
 				$@"
+	{GenVariableDeclarations()}
+
 	{GenDOMLoadedFunction()}
 
 	{GenInitNumberDatesFunc()}
 	
-	{GenBindClickFunc()}
+	{GenAddEntityFunc()}
+
+	{GenUpdateEntityFunc()}
 
 	{GenInitializeTableFunc()}
 
@@ -39,12 +44,26 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 	{GenDeleteFunc()}
 
+	{GenCreateObjFunc()}
+
+	{GenFieldFunc()}
+
+	{GenModalStartFunc()}
+
+	{GenModalEndFunc()}
+
 	";
 		}
 
+		public string GenVariableDeclarations()
+		{
+			string response = $@"let detailModal;";
+			return response;
+		}
 		public string GenDOMLoadedFunction()
 		{
 			string response = $@"$(function () {{
+		detailModal = $(""#detailModalDiv"");
 		InitializeTable{table.Name}();
 		InitNumberDates_{table.Name}();
 		BindClick_{table.Name}();
@@ -68,8 +87,8 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			string response = "";
 			foreach (var col in table.Columns)
 				if (TypeConvertHelper.IsAutoNumericField(col.Type))
-					response += $@"{getNumberDatesIndentation()}autoNumeric($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""), null, null, '0', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberGroupSeparator', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberDecimalSeparator');";
-				
+					response += $@"{getNumberDatesIndentation()}autoNumeric(GetField(""{col.Name}""), null, null, '0', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberGroupSeparator', '@System.Threading.Thread.CurrentThread.CurrentCulture.NumberFormat.NumberDecimalSeparator');";
+
 			return response;
 		}
 
@@ -83,12 +102,22 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			string response = "";
 			foreach (var col in table.Columns)
 				if (TypeConvertHelper.IsDateField(col.Type))
-					response += $@"{getNumberDatesIndentation()}DateTimeIt($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""), null, null, null, true, '@System.Threading.Thread.CurrentThread.CurrentCulture.Name');";
+					response += $@"{getNumberDatesIndentation()}DateTimeIt(GetField(""{col.Name}""), null, null, null, true, '@System.Threading.Thread.CurrentThread.CurrentCulture.Name');";
 
 			return response;
 		}
 
-		
+		public string GenCreateObjFunc()
+		{
+			string response = $@"function CreateObj(){{
+		let newObj = {{}};
+
+		{GetObjBindFields()}
+
+		return newObj;
+	}}";
+			return response;
+		}
 
 		public string GenBindClickFunc()
 		{
@@ -96,8 +125,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		$(""#add{table.Name}ModalDiv"").find("".btn-success"").on(""click"", function () {{
 
-			var newObj = {{}};
-			{GetObjBindFields()}
+			var newObj = CreateObj();
 
 			var data;
 			var url;
@@ -122,7 +150,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 				$(""#add{table.Name}ModalDiv"").modal('hide');
 				//showSuccess('SuccessMessage');
 				console.log('SuccessMessage');
-				refreshTable_Books();
+				refresh_Datatable();
 			}}, function () {{
 				$(""#add{table.Name}ModalDiv"").find("".loader"").hide();
 				$(""#add{table.Name}ModalDiv"").find("".modal-footer"").find(""button"").show();
@@ -139,21 +167,21 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 			{
 				if (TypeConvertHelper.IsAutoNumericField(col.Type))
 				{
-					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = GetNumericVal($(""#add{table.Name}ModalDiv"").find(""#{col.Name}""));
+					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = GetNumericVal(GetField(""{col.Name}""));
 			//nullable
 			if (newObj.{col.Name}.length == 0)
 				delete newObj.{col.Name};{Environment.NewLine}";
 				}
 				else if (TypeConvertHelper.IsDateField(col.Type))
 				{
-					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = $(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").find(""input:text"").val();
+					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = GetField(""{col.Name}"").find(""input:text"").val();
 			//nullable
 			if (newObj.{col.Name}.length == 0)
 				delete newObj.{col.Name};{Environment.NewLine}";
 				}
 				else
 				{
-					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = $(""#add{table.Name}ModalDiv"").find(""#{col.Name}"").val();
+					response += $@"{GetBindFieldIndentation()}newObj.{col.Name} = GetField(""{col.Name}"").val();
 			//nullable
 			if (newObj.{col.Name}.length == 0)
 				delete newObj.{col.Name};{Environment.NewLine}";
@@ -245,7 +273,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 					}}
 				}},";
 				}
-				else if(TypeConvertHelper.IsAutoNumericField(col.Type))
+				else if (TypeConvertHelper.IsAutoNumericField(col.Type))
 				{
 					response += $@"{GetDatatableColIndentation()}{{ ""data"": ""{col.Name}"", ""sType"": ""num"", orderable:true }},";
 				}
@@ -264,7 +292,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenRefreshTableFunc()
 		{
-			string response = $@"function refreshTable_{table.Name}() {{
+			string response = $@"function refresh_Datatable() {{
 		var table = $(""#{table.Name}Table"").DataTable();
 		table.ajax.reload();
 	}}";
@@ -273,7 +301,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenAddFunc()
 		{
-			string response = $@"function add_{table.Name}() {{
+			string response = $@"function addBtnListener() {{
 		InitAddUpdateSelects(function () {{
 			//clear inputs or set defaults
 			{GenAddFuncFields()}
@@ -317,7 +345,7 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 		}
 		public string GenUpdateFunc()
 		{
-			string response = $@"function update_{table.Name}() {{
+			string response = $@"function updateBtnListener() {{
 		var table = $(""#{table.Name}Table"").DataTable();
 		if (table.rows('.selected').data().length == 0) {{
 			//showError('SelectRow');
@@ -387,22 +415,83 @@ namespace CMA_CodeGenerator.Builder.ViewBuilders
 
 		public string GenDeleteFunc()
 		{
-			string response = $@"function delete_{table.Name}() {{
+			string response = $@"function deleteBtnListener() {{
 		var table = $(""#{table.Name}Table"").DataTable();
 		if (table.rows('.selected').data().length == 0) {{
-			//showError('select row');
-			console.log('select row');
+			alert('select row');
 			return;
 		}}
 		var id = table.rows('.selected').data()[0].Id;
 
 		ConfirmDial('DeleteRowConfirm', function () {{
 			Send('@Url.Action(""Delete"", ""{table.Name}"")', ""POST"", {{ id: id }}, function (msg) {{
-				//showSuccess('SuccessMessage');
-				console.log('SuccessMessage');
+				alert('SuccessMessage');
 				table.ajax.reload();
 			}}, null);
 		}}, null);
+	}}";
+			return response;
+		}
+
+		public string GenFieldFunc()
+		{
+			string response = $@"function GetField(fieldName){{
+		return detailModal.find(`#${{fieldName}}`);
+	}}";
+			return response;
+		}
+
+		public string GenModalStartFunc()
+		{
+			string response = $@"function ModalProcessStart(){{
+		detailModal.find("".loader"").show();
+		detailModal.find("".modal-footer"").find(""button"").hide();
+	}}";
+			return response;
+		}
+
+		public string GenModalEndFunc()
+		{
+			string response = $@"function ModalProcessEnd(){{
+		detailModal.find("".loader"").hide();
+		detailModal.find("".modal-footer"").find(""button"").show();
+	}}";
+			return response;
+		}
+
+		public string GenAddEntityFunc()
+		{
+			string response = $@"function AddEntity() {{
+		var url = '@Url.Action(""Add"", ""{table.Name}"")';
+
+		ModalProcessStart();
+
+		Send(url, ""POST"", {{ {TypeConvertHelper.FirstCharToLowerCase(table.Name)} : CreateObj() }}, function (msg) {{
+			ModalProcessEnd();
+			detailModal.modal('hide');
+			//showSuccess('SuccessMessage');
+			refresh_Datatable();
+		}}, function () {{
+			ModalProcessEnd()
+		}});
+	}}";
+			return response;
+		}
+		public string GenUpdateEntityFunc()
+		{
+			string response = $@"function UpdateEntity() {{
+		var url = '@Url.Action(""Update"", ""{table.Name}"")';
+
+		ModalProcessStart();
+
+		Send(url, ""POST"", {{ {TypeConvertHelper.FirstCharToLowerCase(table.Name)} : CreateObj() }}, function (msg) {{
+			ModalProcessEnd();
+			detailModal.modal('hide');
+			//showSuccess('SuccessMessage');
+			refresh_Datatable();
+		}}, function () {{
+			ModalProcessEnd()
+		}});
 	}}";
 			return response;
 		}

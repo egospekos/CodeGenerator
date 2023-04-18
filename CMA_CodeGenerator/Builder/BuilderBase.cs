@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
+﻿using System.Text.Json;
 using CMA_CodeGenerator.Builder.ViewBuilders;
 
 namespace CMA_CodeGenerator.Builder
@@ -11,12 +6,12 @@ namespace CMA_CodeGenerator.Builder
 
     public class BuilderBase
     {
-        EntityBuilder entityBuilder;
-        RepositoryBuilder repositoryBuilder;
-        IRepositoryBuilder IrepositoryBuilder;
-		ServiceBuilder serviceBuilder;
-        IServiceBuilder IserviceBuilder;
-        ControllerBuilder controllerBuilder;
+		IStructuralBuilder entityBuilder;
+		IStructuralBuilder repositoryBuilder;
+		IStructuralBuilder IrepositoryBuilder;
+		IStructuralBuilder serviceBuilder;
+		IStructuralBuilder IserviceBuilder;
+		IStructuralBuilder controllerBuilder;
         ViewBuilder viewBuilder;
         public BuilderBase() {
             Configuration? configs;
@@ -75,13 +70,13 @@ namespace CMA_CodeGenerator.Builder
 
 		public void Build()
         {
-			//entityBuilder.Build();
+			entityBuilder.Build();
             IrepositoryBuilder.Build();
             repositoryBuilder.Build();
             IserviceBuilder.Build();
-              serviceBuilder.Build();
-              controllerBuilder.Build();
-           viewBuilder.Build();
+            serviceBuilder.Build();
+            controllerBuilder.Build();
+            viewBuilder.Build();
 
 		}
     }
